@@ -316,11 +316,19 @@ export interface SharePrompts {
   remaining: number;
 }
 
-/** The companies the signed-in student interviewed with this season and which they've already written up. */
-export async function fetchSharePrompts(): Promise<SharePrompts | null> {
-  const res = await authenticatedFetch(`${API_CONFIG.BASE_URL}/api/placements/experiences/share-prompts`);
-  if (!res.ok) return null;
-  return res.json();
+let promptsCache: { at: number; value: Promise<SharePrompts | null> } | null = null;
+
+/**
+ * The companies the signed-in student interviewed with this season and which they've already written up. Kept for a
+ * minute so the placements page, the experiences page and the form don't each ask again.
+ */
+export function fetchSharePrompts(fresh = false): Promise<SharePrompts | null> {
+  if (!fresh && promptsCache && Date.now() - promptsCache.at < 60_000) return promptsCache.value;
+  const value = authenticatedFetch(`${API_CONFIG.BASE_URL}/api/placements/experiences/share-prompts`)
+    .then((res) => (res.ok ? (res.json() as Promise<SharePrompts>) : null))
+    .catch(() => null);
+  promptsCache = { at: Date.now(), value };
+  return value;
 }
 
 /** The share form's address with the company (and how it ended) filled in. */

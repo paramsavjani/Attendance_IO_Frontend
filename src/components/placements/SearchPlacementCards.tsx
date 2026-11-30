@@ -5,7 +5,7 @@ import { PlacementsIcon } from "@/components/placements/PlacementsIcon";
 import { ExperiencesIcon } from "@/components/placements/ExperiencesIcon";
 import { cn } from "@/lib/utils";
 import { companyLogo } from "@/lib/companyLogos";
-import { fetchExperiences, fetchPlacements, type ExperienceList, type PlacementList } from "@/lib/placements";
+import { fetchExperiences, fetchPlacements, fetchSharePrompts, type ExperienceList, type PlacementList } from "@/lib/placements";
 
 const TILE = "relative flex min-w-0 flex-col rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)] p-3.5 text-left transition-transform active:scale-[0.98]";
 
@@ -62,11 +62,13 @@ export function SearchPlacementCards() {
   const navigate = useNavigate();
   const [placements, setPlacements] = useState<PlacementList | null>(null);
   const [experiences, setExperiences] = useState<ExperienceList | null>(null);
+  const [left, setLeft] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
     fetchPlacements().then((p) => !cancelled && setPlacements(p)).catch(() => undefined);
     fetchExperiences().then((e) => !cancelled && setExperiences(e)).catch(() => undefined);
+    fetchSharePrompts().then((p) => !cancelled && setLeft(p?.remaining ?? 0));
     return () => {
       cancelled = true;
     };
@@ -115,7 +117,7 @@ export function SearchPlacementCards() {
             <span className="ml-1 text-[11px] font-semibold tracking-normal text-white/45">from seniors</span>
           </span>
           <span className="mt-1 text-[11.5px] leading-snug text-white/45 tabular-nums">
-            {experiences ? `${selected} got selected` : "Round by round"}
+            {left > 0 ? <span className="font-semibold text-amber-200">{left} left for you to share</span> : experiences ? `${selected} got selected` : "Round by round"}
           </span>
           <span className="mt-3 min-h-8">
             {expCompanies.length > 0 && (

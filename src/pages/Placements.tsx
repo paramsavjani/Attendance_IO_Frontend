@@ -17,6 +17,7 @@ import {
   Mail,
   MapPin,
   MessagesSquare,
+  PenLine,
   Search as SearchIcon,
   Trophy,
   X,
@@ -29,6 +30,7 @@ import { PdfViewer } from "@/components/placements/PdfViewer";
 import { cn } from "@/lib/utils";
 import {
   fetchExperiences,
+  fetchSharePrompts,
   fetchPlacementCompany,
   type ExperienceList,
   type ExperienceSummary,
@@ -397,8 +399,10 @@ function StudentMatches({ students }: { students: PlacementCardStudent[] }) {
 /** The way into the seniors' interview experiences, between the season numbers and the company list. */
 function ExperiencesEntry({ onOpen }: { onOpen: () => void }) {
   const [list, setList] = useState<ExperienceList | null>(null);
+  const [left, setLeft] = useState(0);
   useEffect(() => {
     fetchExperiences().then(setList).catch(() => setList(null));
+    fetchSharePrompts().then((p) => setLeft(p?.remaining ?? 0));
   }, []);
   if (!list || list.total === 0) return null;
   const names = list.companies.slice(0, 3).map((c) => c.name);
@@ -414,6 +418,12 @@ function ExperiencesEntry({ onOpen }: { onOpen: () => void }) {
           {list.total} from seniors · {names.join(", ")}
           {list.companies.length > 3 ? ` +${list.companies.length - 3}` : ""}
         </span>
+        {left > 0 && (
+          <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-amber-300/10 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+            <PenLine className="h-3 w-3" />
+            {left === 1 ? "1 interview left for you to share" : `${left} interviews left for you to share`}
+          </span>
+        )}
       </span>
       <ChevronRight className="relative h-4 w-4 shrink-0 text-white/30" />
     </button>

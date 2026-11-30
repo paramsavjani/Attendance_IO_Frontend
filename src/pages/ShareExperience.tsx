@@ -6,6 +6,7 @@ import { trackPlacements } from "@/lib/placementsTracking";
 import {
   fetchMySubmissions,
   fetchPlacements,
+  fetchPlacementCompany,
   fetchSharePrompts,
   PlacementsForbiddenError,
   submitExperience,
@@ -80,8 +81,13 @@ export default function ShareExperience() {
   const [params] = useSearchParams();
   const preset = presetFor(params.get("reason"), params.get("kind"));
   const [prompts, setPrompts] = useState<SharePromptCompany[]>([]);
+  const [promptsLoaded, setPromptsLoaded] = useState(false);
+  /** The picked company from the student's own interviews, or "other" to type any company. */
+  const [picked, setPicked] = useState<string | null>(null);
+  const [roles, setRoles] = useState<string[]>([]);
+  const [otherRole, setOtherRole] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [companies, setCompanies] = useState<string[]>([]);
+  const [companies, setCompanies] = useState<{ id: string; name: string }[]>([]);
   const [mine, setMine] = useState<ExperienceSubmission[]>([]);
   const [forbidden, setForbidden] = useState(false);
 
@@ -102,16 +108,20 @@ export default function ShareExperience() {
     trackPlacements("experience_share_open", { company: params.get("company") ?? undefined, reason: params.get("reason") ?? undefined });
     fetchSharePrompts()
       .then((p) => setPrompts(p?.companies ?? []))
-      .catch(() => undefined);
+      .catch(() => undefined)
+      .finally(() => setPromptsLoaded(true));
     fetchPlacements()
-      .then((p) => setCompanies(p.companies.map((c) => c.name)))
+      .then((p) => setCompanies(p.companies.map((c) => ({ id: c.id, name: c.name }))))
       .catch((e) => e instanceof PlacementsForbiddenError && setForbidden(true));
     fetchMySubmissions().then(setMine).catch(() => undefined);
   }, []);
 
   const pickCompany = (c: SharePromptCompany) => {
     const p = presetFor(c.reason, c.kind);
+    setPicked(c.companyId);
     setCompany(c.company);
+    setRole("");
+    setOtherRole(false);
     if (p) {
       setOfferType(p.offerType);
       setVerdict(p.verdict);
@@ -121,6 +131,31 @@ export default function ShareExperience() {
   const sentNames = new Set(mine.map((m) => m.company.toLowerCase().replace(/[^a-z0-9]/g, "")));
   const notSent = prompts.filter((c) => !c.shared && !sentNames.has(c.company.toLowerCase().replace(/[^a-z0-9]/g, "")));
   const nextUp = notSent.find((c) => c.company !== sent?.company);
+
+  // Start on the company from the link, else the first one not written up yet; "other" when they have none
+  useEffect(() => {
+    if (!promptsLoaded || picked) return;
+    const want = params.get("company")?.toLowerCase();
+    const fromLink = want ? prompts.find((c) => c.company.toLowerCase() === want) : undefined;
+    const first = fromLink ?? prompts.find((c) => !c.shared);
+    if (first) pickCompany(first);
+    else setPicked("other");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [promptsLoaded]);
+
+  // Roles the company hired for this season, as one-tap choices
+  const companyId = picked && picked !== "other" ? picked : companies.find((c) => c.name.toLowerCase() === company.trim().toLowerCase())?.id;
+  useEffect(() => {
+    setRoles([]);
+    if (!companyId) return;
+    let live = true;
+    fetchPlacementCompany(companyId)
+      .then((c) => live && setRoles([...new Set((c?.roles ?? []).map((r) => r.trim()).filter(Boolean))].slice(0, 8)))
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [companyId]);
 
   const pickFile = (f: File | undefined) => {
     setError(null);
@@ -198,7 +233,10 @@ export default function ShareExperience() {
               onClick={() => {
                 setSent(null);
                 if (nextUp) pickCompany(nextUp);
-                else setCompany("");
+                else {
+                  setCompany("");
+                  setPicked("other");
+                }
                 setRole("");
                 setLink("");
                 setText("");
@@ -221,36 +259,89 @@ export default function ShareExperience() {
 
           <section className="space-y-2">
             <p className={label}>Interview</p>
-            {notSent.length > 0 && (
-              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
-                {notSent.map((c) => {
-                  const on = company.trim().toLowerCase() === c.company.toLowerCase();
+            {prompts.length > 0 && (
+              <div className={cn(card, "divide-y divide-white/[0.05] overflow-hidden p-0")}>
+                {prompts.map((c) => {
+                  const done = c.shared || sentNames.has(c.company.toLowerCase().replace(/[^a-z0-9]/g, ""));
+                  const on = picked === c.companyId;
                   return (
                     <button
                       key={c.companyId}
                       type="button"
                       onClick={() => pickCompany(c)}
-                      className={cn(
-                        "flex h-9 shrink-0 items-center gap-1.5 rounded-xl border pl-1 pr-2.5 text-[12.5px] font-medium transition-colors",
-                        on ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/75 active:bg-white/[0.08]",
-                      )}
+                      className={cn("flex w-full items-center gap-2.5 px-3 py-2.5 text-left", on ? "bg-white/[0.07]" : "active:bg-white/[0.04]")}
                     >
-                      <span className="scale-[0.8]">
-                        <CompanyMark name={c.company} id={c.companyId} size="sm" />
+                      <CompanyMark name={c.company} id={c.companyId} size="sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13.5px] font-medium leading-tight">{c.company}</span>
+                        <span className={cn("mt-0.5 block text-[11px]", c.reason === "SELECTED" ? "text-emerald-300/80" : "text-white/40")}>
+                          {c.reason === "SELECTED" ? (c.kind === "PPO" ? "Your PPO" : "You got the offer") : "You were shortlisted"}
+                          {done ? " · already shared" : ""}
+                        </span>
                       </span>
-                      {c.company}
+                      <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", on ? "border-white bg-white" : "border-white/25")}>
+                        {on && <Check className="h-3 w-3 text-black" strokeWidth={3} />}
+                      </span>
                     </button>
                   );
                 })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setPicked("other");
+                    setCompany("");
+                    setRole("");
+                    setOtherRole(false);
+                  }}
+                  className={cn("flex w-full items-center gap-2.5 px-3 py-2.5 text-left", picked === "other" ? "bg-white/[0.07]" : "active:bg-white/[0.04]")}
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06] text-[15px] text-white/60">+</span>
+                  <span className="flex-1 text-[13.5px] font-medium text-white/75">Other company</span>
+                  <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", picked === "other" ? "border-white bg-white" : "border-white/25")}>
+                    {picked === "other" && <Check className="h-3 w-3 text-black" strokeWidth={3} />}
+                  </span>
+                </button>
               </div>
             )}
-            <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" list="share-companies" className={input} autoComplete="off" />
-            <datalist id="share-companies">
-              {companies.map((c) => (
-                <option key={c} value={c} />
-              ))}
-            </datalist>
-            <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role (optional): SDE, Analyst…" className={input} />
+            {(prompts.length === 0 || picked === "other") && (
+              <>
+                <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" list="share-companies" className={input} autoComplete="off" />
+                <datalist id="share-companies">
+                  {companies.map((c) => (
+                    <option key={c.id} value={c.name} />
+                  ))}
+                </datalist>
+              </>
+            )}
+            {roles.length > 0 && !otherRole ? (
+              <div className="flex flex-wrap gap-1.5">
+                {roles.map((r) => (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => setRole(role === r ? "" : r)}
+                    className={cn(
+                      "h-8 max-w-full truncate rounded-lg border px-2.5 text-[12px] font-medium transition-colors",
+                      role === r ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/70 active:bg-white/[0.08]",
+                    )}
+                  >
+                    {r}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOtherRole(true);
+                    setRole("");
+                  }}
+                  className="h-8 rounded-lg border border-dashed border-white/15 px-2.5 text-[12px] font-medium text-white/55"
+                >
+                  Other role
+                </button>
+              </div>
+            ) : (
+              <input value={role} onChange={(e) => setRole(e.target.value)} placeholder="Role (optional): SDE, Analyst…" className={input} />
+            )}
             <Choice options={OFFER_TYPES} value={offerType} onChange={setOfferType} />
             <Choice options={VERDICTS} value={verdict} onChange={setVerdict} />
           </section>
