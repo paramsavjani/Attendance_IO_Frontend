@@ -39,7 +39,7 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
 
 function matches(e: ExperienceSummary, q: string): boolean {
   if (!q) return true;
-  const hay = [e.company, e.role ?? "", e.offerType, e.summary, ...e.topics, ...e.rounds].join(" ").toLowerCase();
+  const hay = [e.company, e.author?.name ?? "", e.role ?? "", e.offerType, e.summary, ...e.topics, ...e.rounds].join(" ").toLowerCase();
   return q.split(/\s+/).every((w) => hay.includes(w));
 }
 
@@ -260,7 +260,10 @@ function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany }: { name: s
           <button key={e.id} type="button" onClick={() => onOpen(e.id)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left active:bg-white/[0.06]">
             <span className={cn("h-2 w-2 shrink-0 rounded-full", e.verdict === "Selected" ? "bg-emerald-400" : e.verdict === "Not selected" ? "bg-rose-300/70" : "bg-white/25")} />
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[12.5px] font-medium text-white/85">{e.summary}</span>
+              <span className={cn("block truncate text-[13px] font-semibold leading-tight", e.author ? "text-white/90" : "text-white/60")}>
+                {e.author?.name ?? "Anonymous"}
+              </span>
+              <span className="mt-0.5 block truncate text-[11.5px] text-white/60">{e.summary}</span>
               <span className="block truncate text-[10.5px] text-white/40">
                 {e.verdict === "Selected" ? "Selected" : e.verdict === "Not selected" ? "Not selected" : "Result not shared"} · {e.rounds.length} rounds · {e.readMinutes} min
               </span>
