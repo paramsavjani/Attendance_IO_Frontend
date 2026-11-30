@@ -43,10 +43,24 @@ export function ExperienceCard({ e, showCompany, onOpen }: { e: ExperienceSummar
         <span className="min-w-0 flex-1">
           <span className="flex items-start justify-between gap-2">
             <span className="min-w-0">
-              {showCompany && <span className="block truncate text-[13.5px] font-semibold leading-tight">{e.company}</span>}
-              <span className={cn("block truncate", showCompany ? "mt-0.5 text-[11.5px] text-white/45" : "text-[13px] font-semibold text-white/85")}>
-                {experienceKind(e)}
-              </span>
+              {showCompany ? (
+                <>
+                  <span className="block truncate text-[13.5px] font-semibold leading-tight">{e.company}</span>
+                  <span className="mt-0.5 block truncate text-[11.5px] text-white/45">
+                    {[e.author?.name, experienceKind(e)].filter(Boolean).join(" · ")}
+                  </span>
+                </>
+              ) : (
+                <>
+                  {/* Within one company the writer matters more than the role, which is usually the same for everyone */}
+                  <span className={cn("block truncate text-[13.5px] font-semibold leading-tight", e.author ? "text-white/90" : "text-white/60")}>
+                    {e.author?.name ?? "Anonymous"}
+                  </span>
+                  <span className="mt-0.5 block truncate text-[11.5px] text-white/45">
+                    {[e.author?.roll, experienceKind(e)].filter(Boolean).join(" · ")}
+                  </span>
+                </>
+              )}
             </span>
             <VerdictPill verdict={e.verdict} />
           </span>

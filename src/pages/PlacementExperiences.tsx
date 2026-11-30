@@ -16,7 +16,7 @@ import { ExperienceCard, experienceKind, VerdictPill } from "@/components/placem
 const FORBIDDEN = "Interview experiences are only for DAU students. Sign in with your @dau.ac.in account to read them.";
 
 /*
- * Interview experiences written by seniors, rewritten as anonymous Markdown. /placements/experiences lists them
+ * Interview experiences written by seniors, as Markdown (named when the writer chose to be, otherwise anonymous). /placements/experiences lists them
  * (filter by company, search by company or topic); /placements/experiences/:expId reads one.
  */
 export default function PlacementExperiences() {
@@ -110,7 +110,7 @@ function ExperienceHub() {
 
   return (
     <div ref={rootRef} className="flex flex-1 flex-col gap-3.5 pb-8">
-      <PageHeader title="Interview experiences" subtitle="Shared by seniors · names removed" onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/placements", { replace: true }))} />
+      <PageHeader title="Interview experiences" subtitle="Shared by seniors" onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/placements", { replace: true }))} />
 
       {error && <EmptyNote>{error}</EmptyNote>}
 
@@ -357,6 +357,24 @@ function ExperienceReader({ id }: { id: string }) {
           {e.season && <span className="rounded-full bg-white/[0.06] px-2 py-1 text-[11px] font-medium text-white/60">{e.season} season</span>}
           <span className="rounded-full bg-white/[0.06] px-2 py-1 text-[11px] font-medium text-white/60">{e.readMinutes} min read</span>
         </div>
+        {e.author && (
+          <div className="relative mt-3 flex items-center gap-2.5 rounded-xl bg-black/25 px-3 py-2.5">
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-[12px] font-bold text-violet-100">
+              {e.author.name
+                .split(/\s+/)
+                .map((w) => w[0])
+                .slice(0, 2)
+                .join("")
+                .toUpperCase()}
+            </span>
+            <span className="min-w-0">
+              <span className="block text-[11px] leading-tight text-white/45">Written by</span>
+              <span className="mt-0.5 block truncate text-[13px] font-semibold leading-tight">
+                {e.author.name} <span className="font-normal tabular-nums text-white/50">· {e.author.roll}</span>
+              </span>
+            </span>
+          </div>
+        )}
         {facts.length > 0 && (
           <div className={cn("relative mt-3.5 grid divide-x divide-white/[0.07] rounded-xl bg-black/25 py-2.5", facts.length === 3 ? "grid-cols-3" : facts.length === 2 ? "grid-cols-2" : "grid-cols-1")}>
             {facts.map((f) => (

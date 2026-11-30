@@ -181,7 +181,13 @@ export async function fetchPlacementCompany(id: string): Promise<PlacementCompan
 
 export type ExperienceVerdict = "Selected" | "Not selected" | "Not shared";
 
-/** One senior's interview experience at a company, without its text. Anonymous: no names or roll numbers. */
+/** Who wrote an experience, when they chose to be named (selected seniors, or a student who opted in). */
+export interface ExperienceAuthor {
+  name: string;
+  roll: string;
+}
+
+/** One senior's interview experience at a company, without its text. Anonymous unless `author` is set. */
 export interface ExperienceSummary {
   id: string;
   companyId: string;
@@ -197,6 +203,7 @@ export interface ExperienceSummary {
   topics: string[];
   summary: string;
   readMinutes: number;
+  author?: ExperienceAuthor | null;
 }
 
 export interface Experience extends ExperienceSummary {
@@ -265,6 +272,8 @@ export interface ExperienceSubmissionInput {
   link?: string;
   text?: string;
   fileName?: string;
+  /** Publish with the student's name and roll number instead of anonymously. */
+  showName: boolean;
 }
 
 export interface ExperienceSubmission {
@@ -277,6 +286,7 @@ export interface ExperienceSubmission {
   /** PENDING until checked, then PUBLISHED or REJECTED */
   status: string;
   submittedAt: string | null;
+  showName?: boolean;
 }
 
 /** Sends one experience for review. Throws with the server's message (shown to the student as is). */

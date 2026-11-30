@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Check, FileText, Link2, Loader2, PenLine, ShieldCheck, Upload, X } from "lucide-react";
+import { Check, EyeOff, FileText, Link2, Loader2, PenLine, ShieldCheck, Upload, UserRound, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackPlacements } from "@/lib/placementsTracking";
 import {
@@ -100,6 +100,8 @@ export default function ShareExperience() {
   const [text, setText] = useState("");
   const [file, setFile] = useState<{ name: string; text: string } | null>(null);
 
+  /** Asked every time: null until the student picks named or anonymous. */
+  const [showName, setShowName] = useState<boolean | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [sent, setSent] = useState<ExperienceSubmission | null>(null);
@@ -180,7 +182,9 @@ export default function ShareExperience() {
           ? "Choose a .md or .txt file."
           : body.length < MIN_TEXT
             ? `Write at least ${MIN_TEXT} characters (${body.length} so far).`
-            : null;
+            : showName === null
+              ? "Choose whether to show your name."
+              : null;
 
   const send = async () => {
     if (problem) return setError(problem);
@@ -194,6 +198,7 @@ export default function ShareExperience() {
       format,
       ...(format === "LINK" ? { link: link.trim() } : { text: body }),
       ...(format === "FILE" ? { fileName: file?.name } : {}),
+      showName: showName === true,
     };
     try {
       const saved = await submitExperience(payload);
@@ -222,7 +227,7 @@ export default function ShareExperience() {
           </span>
           <p className="mt-3 text-[17px] font-semibold">Thanks, it&apos;s in</p>
           <p className="mx-auto mt-1 max-w-[280px] text-[13px] leading-snug text-white/55">
-            We&apos;ll check your {sent.company} experience and publish it without your name.
+            We&apos;ll check your {sent.company} experience and publish it {sent.showName ? "with your name and roll number" : "without your name"}.
           </p>
           <div className="mt-5 flex gap-2">
             <button type="button" onClick={() => navigate("/placements/experiences")} className="h-11 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.035] text-[13.5px] font-medium active:bg-white/[0.08]">
@@ -241,6 +246,7 @@ export default function ShareExperience() {
                 setLink("");
                 setText("");
                 setFile(null);
+                setShowName(null);
               }}
               className="h-11 flex-1 rounded-xl bg-white text-[13.5px] font-semibold text-black active:scale-[0.99]"
             >
@@ -253,7 +259,7 @@ export default function ShareExperience() {
           <div className="flex gap-2.5 rounded-2xl border border-sky-300/15 bg-sky-300/[0.06] px-3.5 py-3">
             <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-sky-300" />
             <p className="text-[12.5px] leading-snug text-white/70">
-              Your name comes with it so we can check it&apos;s genuine. It&apos;s published <span className="font-semibold text-white">without your name</span>, and juniors never see who wrote it.
+              Your name comes with it so we can check it&apos;s genuine. You choose below whether juniors see it.
             </p>
           </div>
 
@@ -421,6 +427,42 @@ export default function ShareExperience() {
             )}
           </section>
 
+          <section className="space-y-2">
+            <p className={label}>When it&apos;s published</p>
+            <div className={cn(card, "divide-y divide-white/[0.05] overflow-hidden p-0")}>
+              {(
+                [
+                  { value: true, Icon: UserRound, title: "Show my name", note: "Your name and roll number appear on it, so juniors can reach out." },
+                  { value: false, Icon: EyeOff, title: "Keep it anonymous", note: "Juniors read it without knowing who wrote it." },
+                ] as const
+              ).map(({ value, Icon, title, note }) => {
+                const on = showName === value;
+                return (
+                  <button
+                    key={title}
+                    type="button"
+                    onClick={() => {
+                      setShowName(value);
+                      setError(null);
+                    }}
+                    className={cn("flex w-full items-center gap-3 px-3 py-3 text-left", on ? "bg-white/[0.07]" : "active:bg-white/[0.04]")}
+                  >
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/[0.06]">
+                      <Icon className="h-4 w-4 text-white/70" />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[13.5px] font-medium leading-tight">{title}</span>
+                      <span className="mt-0.5 block text-[11.5px] leading-snug text-white/45">{note}</span>
+                    </span>
+                    <span className={cn("flex h-5 w-5 shrink-0 items-center justify-center rounded-full border", on ? "border-white bg-white" : "border-white/25")}>
+                      {on && <Check className="h-3 w-3 text-black" strokeWidth={3} />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+
           {error && <p className="px-1 text-[12.5px] text-rose-300">{error}</p>}
 
           <button
@@ -449,7 +491,7 @@ export default function ShareExperience() {
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-[13.5px] font-medium">{s.company}</span>
                     <span className="block truncate text-[11.5px] text-white/45">
-                      {[s.role, s.offerType, s.verdict].filter(Boolean).join(" · ")}
+                      {[s.role, s.offerType, s.verdict, s.showName ? "Named" : "Anonymous"].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                   <span className={cn("shrink-0 rounded-full px-2 py-0.5 text-[11px] font-medium", st.className)}>{st.text}</span>

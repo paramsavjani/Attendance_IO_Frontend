@@ -57,7 +57,7 @@ export function SharePromptCard({ prompts }: { prompts: SharePrompts | null }) {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[13.5px] font-semibold leading-tight">{companies.length > 0 ? "Thanks for sharing! Add another" : "Share your interview experience"}</span>
-          <span className="mt-0.5 block truncate text-[11.5px] text-white/45">Docs link, text or .md file · published without your name</span>
+          <span className="mt-0.5 block truncate text-[11.5px] text-white/45">Docs link, text or .md file · named or anonymous, your choice</span>
         </span>
         <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
       </button>
@@ -78,7 +78,7 @@ export function SharePromptCard({ prompts }: { prompts: SharePrompts | null }) {
             {left.length === 1 ? `Share your ${left[0].company} interview` : `You can share ${left.length} interviews`}
           </p>
           <p className="mt-0.5 text-[11.5px] leading-snug text-white/45">
-            {done > 0 ? `${done} shared · ` : ""}Juniors read these before the same rounds. Published without your name.
+            {done > 0 ? `${done} shared · ` : ""}Juniors read these before the same rounds. Named or anonymous, your choice.
           </p>
         </div>
       </div>

@@ -634,7 +634,7 @@ function CompanyView({ id }: { id: string }) {
               <ExperienceCard key={e.id} e={e} showCompany={false} onOpen={() => navigate(`/placements/experiences/${e.id}`)} />
             ))}
           </div>
-          <p className="mt-2 px-1 text-[11px] leading-relaxed text-white/35">Anonymous: names and roll numbers removed. From the {experiences[0]?.season ?? "2025-26"} season.</p>
+          <p className="mt-2 px-1 text-[11px] leading-relaxed text-white/35">Selected seniors are named; the rest are anonymous. From the {experiences[0]?.season ?? "2025-26"} season.</p>
         </section>
       )}
 
