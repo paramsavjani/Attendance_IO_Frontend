@@ -22,6 +22,7 @@ export type PlacementsAction =
   | "experiences_open"
   | "experience_share_open"
   | "experience_share_sent"
+  | "experience_prompt_tap"
   | "experiences_search"
   | "experience_view"
   | "experience_read"

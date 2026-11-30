@@ -297,3 +297,35 @@ export async function fetchMySubmissions(): Promise<ExperienceSubmission[]> {
   if (!res.ok) return [];
   return res.json();
 }
+
+// ── Asking students to share their own interviews ───────────────────────────
+
+export interface SharePromptCompany {
+  companyId: string;
+  company: string;
+  /** SELECTED: an announced offer. SHORTLISTED: on an interview shortlist. */
+  reason: "SELECTED" | "SHORTLISTED";
+  /** For SELECTED: PPO | Campus */
+  kind: string | null;
+  /** Already sent an experience for this company */
+  shared: boolean;
+}
+
+export interface SharePrompts {
+  companies: SharePromptCompany[];
+  remaining: number;
+}
+
+/** The companies the signed-in student interviewed with this season and which they've already written up. */
+export async function fetchSharePrompts(): Promise<SharePrompts | null> {
+  const res = await authenticatedFetch(`${API_CONFIG.BASE_URL}/api/placements/experiences/share-prompts`);
+  if (!res.ok) return null;
+  return res.json();
+}
+
+/** The share form's address with the company (and how it ended) filled in. */
+export function shareLink(c: Pick<SharePromptCompany, "company" | "reason" | "kind">): string {
+  const p = new URLSearchParams({ company: c.company, reason: c.reason });
+  if (c.kind) p.set("kind", c.kind);
+  return `/placements/experiences/share?${p.toString()}`;
+}

@@ -1,17 +1,20 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { Check, FileText, Link2, Loader2, PenLine, ShieldCheck, Upload, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackPlacements } from "@/lib/placementsTracking";
 import {
   fetchMySubmissions,
   fetchPlacements,
+  fetchSharePrompts,
   PlacementsForbiddenError,
   submitExperience,
   type ExperienceSubmission,
   type ExperienceSubmissionInput,
+  type SharePromptCompany,
   type SubmissionFormat,
 } from "@/lib/placements";
+import { CompanyMark } from "@/components/placements/PlacementPieces";
 import { card, EmptyNote, label, PageHeader } from "@/components/placements/PlacementPieces";
 
 const MIN_TEXT = 200;
@@ -65,17 +68,27 @@ const STATUS: Record<string, { text: string; className: string }> = {
  * /placements/experiences/share: a student sends in their interview experience as a Google Docs / Drive link,
  * typed text, or a .md / .txt file. It's kept with their name so it can be checked, then published without it.
  */
+/** Offer type and result to start from for a company picked from the student's own interviews. */
+function presetFor(reason: string | null, kind: string | null) {
+  if (reason === "SELECTED") return { offerType: kind === "PPO" ? ("PPO" as const) : ("Placement" as const), verdict: "Selected" as const };
+  if (reason === "SHORTLISTED") return { offerType: "Placement" as const, verdict: "Not selected" as const };
+  return null;
+}
+
 export default function ShareExperience() {
   const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const preset = presetFor(params.get("reason"), params.get("kind"));
+  const [prompts, setPrompts] = useState<SharePromptCompany[]>([]);
   const fileRef = useRef<HTMLInputElement>(null);
   const [companies, setCompanies] = useState<string[]>([]);
   const [mine, setMine] = useState<ExperienceSubmission[]>([]);
   const [forbidden, setForbidden] = useState(false);
 
-  const [company, setCompany] = useState("");
+  const [company, setCompany] = useState(params.get("company") ?? "");
   const [role, setRole] = useState("");
-  const [offerType, setOfferType] = useState<(typeof OFFER_TYPES)[number]>("Placement");
-  const [verdict, setVerdict] = useState<(typeof VERDICTS)[number]>("Selected");
+  const [offerType, setOfferType] = useState<(typeof OFFER_TYPES)[number]>(preset?.offerType ?? "Placement");
+  const [verdict, setVerdict] = useState<(typeof VERDICTS)[number]>(preset?.verdict ?? "Selected");
   const [format, setFormat] = useState<SubmissionFormat>("LINK");
   const [link, setLink] = useState("");
   const [text, setText] = useState("");
@@ -86,12 +99,28 @@ export default function ShareExperience() {
   const [sent, setSent] = useState<ExperienceSubmission | null>(null);
 
   useEffect(() => {
-    trackPlacements("experience_share_open", {});
+    trackPlacements("experience_share_open", { company: params.get("company") ?? undefined, reason: params.get("reason") ?? undefined });
+    fetchSharePrompts()
+      .then((p) => setPrompts(p?.companies ?? []))
+      .catch(() => undefined);
     fetchPlacements()
       .then((p) => setCompanies(p.companies.map((c) => c.name)))
       .catch((e) => e instanceof PlacementsForbiddenError && setForbidden(true));
     fetchMySubmissions().then(setMine).catch(() => undefined);
   }, []);
+
+  const pickCompany = (c: SharePromptCompany) => {
+    const p = presetFor(c.reason, c.kind);
+    setCompany(c.company);
+    if (p) {
+      setOfferType(p.offerType);
+      setVerdict(p.verdict);
+    }
+    setError(null);
+  };
+  const sentNames = new Set(mine.map((m) => m.company.toLowerCase().replace(/[^a-z0-9]/g, "")));
+  const notSent = prompts.filter((c) => !c.shared && !sentNames.has(c.company.toLowerCase().replace(/[^a-z0-9]/g, "")));
+  const nextUp = notSent.find((c) => c.company !== sent?.company);
 
   const pickFile = (f: File | undefined) => {
     setError(null);
@@ -168,7 +197,8 @@ export default function ShareExperience() {
               type="button"
               onClick={() => {
                 setSent(null);
-                setCompany("");
+                if (nextUp) pickCompany(nextUp);
+                else setCompany("");
                 setRole("");
                 setLink("");
                 setText("");
@@ -176,7 +206,7 @@ export default function ShareExperience() {
               }}
               className="h-11 flex-1 rounded-xl bg-white text-[13.5px] font-semibold text-black active:scale-[0.99]"
             >
-              Share another
+              {nextUp ? `Share ${nextUp.company}` : "Share another"}
             </button>
           </div>
         </section>
@@ -191,6 +221,29 @@ export default function ShareExperience() {
 
           <section className="space-y-2">
             <p className={label}>Interview</p>
+            {notSent.length > 0 && (
+              <div className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none]">
+                {notSent.map((c) => {
+                  const on = company.trim().toLowerCase() === c.company.toLowerCase();
+                  return (
+                    <button
+                      key={c.companyId}
+                      type="button"
+                      onClick={() => pickCompany(c)}
+                      className={cn(
+                        "flex h-9 shrink-0 items-center gap-1.5 rounded-xl border pl-1 pr-2.5 text-[12.5px] font-medium transition-colors",
+                        on ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/75 active:bg-white/[0.08]",
+                      )}
+                    >
+                      <span className="scale-[0.8]">
+                        <CompanyMark name={c.company} id={c.companyId} size="sm" />
+                      </span>
+                      {c.company}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
             <input value={company} onChange={(e) => setCompany(e.target.value)} placeholder="Company" list="share-companies" className={input} autoComplete="off" />
             <datalist id="share-companies">
               {companies.map((c) => (

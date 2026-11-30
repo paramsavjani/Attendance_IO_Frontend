@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { ArrowRight, Building2, ChevronRight, Lightbulb, PenLine, Search as SearchIcon, X } from "lucide-react";
+import { ArrowRight, Building2, ChevronRight, Lightbulb, Search as SearchIcon, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackPlacements } from "@/lib/placementsTracking";
 import { seenPercent, useReadTime } from "@/lib/readTime";
-import { fetchExperience, fetchExperiences, PlacementsForbiddenError, type Experience, type ExperienceList, type ExperienceSummary } from "@/lib/placements";
+import { fetchExperience, fetchExperiences, fetchSharePrompts, PlacementsForbiddenError, type SharePrompts, type Experience, type ExperienceList, type ExperienceSummary } from "@/lib/placements";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { LogoStack } from "@/components/placements/SearchPlacementCards";
+import { SharePromptCard } from "@/components/placements/SharePromptCard";
 import { companyLogo } from "@/lib/companyLogos";
 import { ExperienceCard, experienceKind, VerdictPill } from "@/components/placements/ExperienceCard";
 
@@ -49,12 +50,14 @@ function ExperienceHub() {
   const preset = params.get("company");
   const [data, setData] = useState<ExperienceList | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [prompts, setPrompts] = useState<SharePrompts | null>(null);
   const [query, setQuery] = useState(preset ? "" : hubMemory.query);
   const [company, setCompany] = useState(preset ?? hubMemory.company);
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     trackPlacements("experiences_open", { from, company: preset ?? undefined });
+    fetchSharePrompts().then(setPrompts).catch(() => undefined);
     fetchExperiences()
       .then((d) => {
         setData(d);
@@ -138,20 +141,7 @@ function ExperienceHub() {
             </div>
           </section>
 
-          <button
-            type="button"
-            onClick={() => navigate("/placements/experiences/share")}
-            className="flex items-center gap-3 rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)] px-3.5 py-3 text-left active:bg-white/[0.05]"
-          >
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-white/[0.07]">
-              <PenLine className="h-4 w-4 text-white/80" />
-            </span>
-            <span className="min-w-0 flex-1">
-              <span className="block text-[13.5px] font-semibold leading-tight">Share your interview experience</span>
-              <span className="mt-0.5 block truncate text-[11.5px] text-white/45">Docs link, text or .md file · published without your name</span>
-            </span>
-            <ChevronRight className="h-4 w-4 shrink-0 text-white/30" />
-          </button>
+          <SharePromptCard prompts={prompts} />
 
           <div className="space-y-2.5">
             <div className="relative">
