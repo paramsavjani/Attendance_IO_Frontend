@@ -47,6 +47,7 @@ const LOGOS: Record<string, [string, LogoStyle]> = {
   "nobroker-technologies": ["nobroker-technologies.webp", "glass"],
   "nvidia": ["nvidia.webp", "glass"],
   "obvious-ai": ["obvious-ai.webp", "glass"],
+  "oracle": ["oracle.webp", "glass"],
   "pravi": ["pravi.webp", "light"],
   "quantiphi-analytics": ["quantiphi-analytics.webp", "light"],
   "raapyd-alticon-technologies": ["raapyd-alticon-technologies.webp", "glass"],
