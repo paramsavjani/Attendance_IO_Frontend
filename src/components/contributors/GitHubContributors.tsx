@@ -1,11 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { Github, Loader2 } from "lucide-react";
+import { API_CONFIG } from "@/lib/api";
 
 const REPOS = ["paramsavjani/Attendance_IO_Frontend", "paramsavjani/Attendance_IO_Backend"];
-// v2: lists cached before Claude was filtered out must not be shown again
-const CACHE_KEY = "github_contributors_v2";
-/** GitHub allows 60 unauthenticated calls an hour per IP, so the list is reused for a day. */
-const CACHE_MS = 24 * 60 * 60 * 1000;
+// v3: the list now comes from our backend, with photos it caches (v2 lists pointed at GitHub's photo URLs)
+const CACHE_KEY = "github_contributors_v3";
+/** The backend refreshes from GitHub every 30 minutes; a phone reuses its copy for an hour. */
+const CACHE_MS = 60 * 60 * 1000;
 
 /** Claude's GitHub accounts: AI tooling, not people, so never listed as contributors. */
 const HIDDEN_LOGINS = new Set(["claude", "claude[bot]", "claude-code", "claude-code[bot]", "claude-ai", "anthropic-claude"]);
@@ -15,9 +16,20 @@ export function isHiddenContributor(login: string): boolean {
   return HIDDEN_LOGINS.has(name) || name.startsWith("claude-") || name.includes("anthropic");
 }
 
-interface CodeContributor {
+export interface CodeContributor {
   login: string;
+  /** Our backend's cached copy of the photo. */
   avatarUrl: string;
+  /** GitHub's own photo URL, used only if ours fails to load. */
+  fallbackAvatarUrl: string;
+  profileUrl: string;
+  contributions: number;
+}
+
+interface BackendContributor {
+  login: string;
+  avatarPath: string;
+  githubAvatarUrl: string;
   profileUrl: string;
   contributions: number;
 }
@@ -33,7 +45,7 @@ interface GitHubContributor {
 function readCache(): CodeContributor[] | null {
   try {
     const cached = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
-    return cached && Date.now() - cached.at < CACHE_MS
+    return cached && Date.now() - cached.at < CACHE_MS && cached.people?.length > 0
       ? (cached.people as CodeContributor[]).filter((p) => !isHiddenContributor(p.login))
       : null;
   } catch {
@@ -41,12 +53,32 @@ function readCache(): CodeContributor[] | null {
   }
 }
 
-/** Everyone with commits in the frontend or backend repo, merged by GitHub login, most commits first. */
-async function fetchContributors(signal: AbortSignal): Promise<CodeContributor[]> {
+/**
+ * The list from our backend, which fetches it from GitHub and caches it with the photos: phones on one campus Wi-Fi
+ * share GitHub's 60-calls-an-hour limit, so asking GitHub from every phone left the list and photos blank.
+ */
+async function fetchFromBackend(signal: AbortSignal): Promise<CodeContributor[]> {
+  const res = await fetch(`${API_CONFIG.BASE_URL}/api/contributors/github`, { signal });
+  if (!res.ok) throw new Error(`contributors ${res.status}`);
+  const list = (await res.json()) as BackendContributor[];
+  return list
+    .filter((c) => !isHiddenContributor(c.login))
+    .map((c) => ({
+      login: c.login,
+      avatarUrl: `${API_CONFIG.BASE_URL}${c.avatarPath}`,
+      fallbackAvatarUrl: c.githubAvatarUrl,
+      profileUrl: c.profileUrl,
+      contributions: c.contributions,
+    }));
+}
+
+/** Straight from GitHub, only if our backend can't be reached: everyone with commits in either repo, by login. */
+async function fetchFromGitHub(signal: AbortSignal): Promise<CodeContributor[]> {
   const lists = await Promise.all(
     REPOS.map(async (repo) => {
       const res = await fetch(`https://api.github.com/repos/${repo}/contributors?per_page=100`, { signal });
-      return res.ok ? ((await res.json()) as GitHubContributor[]) : [];
+      if (!res.ok) throw new Error(`github ${res.status}`);
+      return (await res.json()) as GitHubContributor[];
     })
   );
   const byLogin = new Map<string, CodeContributor>();
@@ -55,14 +87,43 @@ async function fetchContributors(signal: AbortSignal): Promise<CodeContributor[]
     if (isHiddenContributor(c.login)) continue;
     const seen = byLogin.get(c.login);
     if (seen) seen.contributions += c.contributions;
-    else byLogin.set(c.login, { login: c.login, avatarUrl: c.avatar_url, profileUrl: c.html_url, contributions: c.contributions });
+    else {
+      const photo = `${c.avatar_url}${c.avatar_url.includes("?") ? "&" : "?"}s=160`;
+      byLogin.set(c.login, { login: c.login, avatarUrl: photo, fallbackAvatarUrl: photo, profileUrl: c.html_url, contributions: c.contributions });
+    }
   }
   return [...byLogin.values()].sort((a, b) => b.contributions - a.contributions);
 }
 
+async function fetchContributors(signal: AbortSignal): Promise<CodeContributor[]> {
+  try {
+    return await fetchFromBackend(signal);
+  } catch (err) {
+    if (err instanceof DOMException && err.name === "AbortError") throw err;
+    return fetchFromGitHub(signal);
+  }
+}
+
+/** A contributor's photo: our cached copy, then GitHub's if ours fails. */
+export function ContributorAvatar({ person, className, style }: { person: CodeContributor; className?: string; style?: CSSProperties }) {
+  return (
+    <img
+      src={person.avatarUrl}
+      onError={(e) => {
+        const img = e.currentTarget;
+        if (person.fallbackAvatarUrl && img.src !== person.fallbackAvatarUrl) img.src = person.fallbackAvatarUrl;
+      }}
+      alt=""
+      loading="lazy"
+      style={style}
+      className={className}
+    />
+  );
+}
+
 export const REPO_URL = `https://github.com/${REPOS[0]}`;
 
-/** The contributor list: null while loading, empty when GitHub could not be reached. */
+/** The contributor list: null while loading, empty when neither our backend nor GitHub could be reached. */
 export function useGitHubContributors(): CodeContributor[] | null {
   const [people, setPeople] = useState<CodeContributor[] | null>(readCache);
 
@@ -72,6 +133,7 @@ export function useGitHubContributors(): CodeContributor[] | null {
     fetchContributors(controller.signal)
       .then((list) => {
         setPeople(list);
+        if (list.length === 0) return; // never keep an empty list: try again next time
         try {
           localStorage.setItem(CACHE_KEY, JSON.stringify({ at: Date.now(), people: list }));
         } catch {
@@ -93,10 +155,9 @@ export function ContributorFaces({ people, size = 28 }: { people: CodeContributo
   return (
     <span className="flex -space-x-2">
       {people.slice(0, 4).map((p) => (
-        <img
+        <ContributorAvatar
           key={p.login}
-          src={`${p.avatarUrl}${p.avatarUrl.includes("?") ? "&" : "?"}s=64`}
-          alt=""
+          person={p}
           style={{ width: size, height: size }}
           className="rounded-full border-2 border-background bg-muted object-cover"
         />
@@ -145,11 +206,7 @@ export function GitHubContributors() {
             rel="noopener noreferrer"
             className="flex items-center gap-3 rounded-xl px-1.5 py-1.5 transition-colors active:bg-white/[0.06] hover:bg-white/[0.04] touch-manipulation"
           >
-            <img
-              src={`${p.avatarUrl}${p.avatarUrl.includes("?") ? "&" : "?"}s=96`}
-              alt=""
-              className="h-9 w-9 shrink-0 rounded-full bg-muted object-cover"
-            />
+            <ContributorAvatar person={p} className="h-9 w-9 shrink-0 rounded-full bg-muted object-cover" />
             <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-foreground">@{p.login}</span>
             <span className="shrink-0 text-[11px] tabular-nums text-muted-foreground">
               {p.contributions} {p.contributions === 1 ? "commit" : "commits"}

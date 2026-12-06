@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Github } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
-import { isHiddenContributor, useGitHubContributors } from "@/components/contributors/GitHubContributors";
+import { ContributorAvatar, isHiddenContributor, useGitHubContributors } from "@/components/contributors/GitHubContributors";
 
 /** The makers: never "new", so a phone starts out having seen only them and welcomes everyone after. */
 const FOUNDERS = ["paramsavjani", "NidhiDodiya1014"];
@@ -64,10 +64,9 @@ export function NewContributorWelcome() {
           <div className="pointer-events-none absolute left-1/2 top-0 h-40 w-40 -translate-x-1/2 -translate-y-1/3 rounded-full bg-emerald-500/15 blur-3xl" />
           <div className="relative flex -space-x-3">
             {newcomers.slice(0, 3).map((p) => (
-              <img
+              <ContributorAvatar
                 key={p.login}
-                src={`${p.avatarUrl}${p.avatarUrl.includes("?") ? "&" : "?"}s=160`}
-                alt=""
+                person={p}
                 className="h-20 w-20 rounded-full border-4 border-background bg-muted object-cover"
               />
             ))}
