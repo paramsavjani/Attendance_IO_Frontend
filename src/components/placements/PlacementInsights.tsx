@@ -135,7 +135,7 @@ function Chart({ title, subtitle, legend, takeaway, children, className }: {
 const maxBy = <T,>(rows: T[], value: (r: T) => number) => rows.reduce<T | null>((best, r) => (best == null || value(r) > value(best) ? r : best), null);
 
 /**
- * Month-by-month charts for the season: offers shown, the rest behind a button. Built from the summary's insights, so
+ * Month-by-month charts for the season: all behind one button under the placed-by-month card. Built from the summary's insights, so
  * they follow every placement data update.
  */
 export function PlacementInsights({ insights, cardClassName }: { insights: Insights; cardClassName: string }) {
@@ -243,29 +243,21 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
   }
 
   if (charts.length === 0) return null;
-  const shown = open ? charts : charts.slice(0, 1);
-  const hidden = charts.length - 1;
 
   return (
     <div className="space-y-3">
-      <div className="flex items-baseline justify-between px-1">
-        <h2 className="text-[15px] font-semibold">Season insights</h2>
-        <span className="text-[11px] text-white/45">Updated with every result</span>
-      </div>
-      {shown}
-      {hidden > 0 && (
-        <button
-          type="button"
-          onClick={() => {
-            if (!open) trackPlacements("insights_expand", {});
-            setOpen(!open);
-          }}
-          className="flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] text-[12.5px] font-medium text-white/75 active:scale-[0.99]"
-        >
-          {open ? "Show fewer insights" : `Show ${hidden} more insights`}
-          <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
-        </button>
-      )}
+      {open && charts}
+      <button
+        type="button"
+        onClick={() => {
+          if (!open) trackPlacements("insights_expand", {});
+          setOpen(!open);
+        }}
+        className="flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] text-[12.5px] font-medium text-white/75 active:scale-[0.99]"
+      >
+        {open ? "Show fewer insights" : "Show more insights"}
+        <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />
+      </button>
     </div>
   );
 }
