@@ -135,7 +135,7 @@ function Chart({ title, subtitle, legend, takeaway, children, className }: {
 const maxBy = <T,>(rows: T[], value: (r: T) => number) => rows.reduce<T | null>((best, r) => (best == null || value(r) > value(best) ? r : best), null);
 
 /**
- * Month-by-month charts for the season: two shown, the rest behind a button. Built from the summary's insights, so
+ * Month-by-month charts for the season: offers shown, the rest behind a button. Built from the summary's insights, so
  * they follow every placement data update.
  */
 export function PlacementInsights({ insights, cardClassName }: { insights: Insights; cardClassName: string }) {
@@ -144,6 +144,20 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
   const months = cm.map((m) => m.month);
   const om = insights.offersByMonth;
   const charts: React.ReactNode[] = [];
+
+  if (om.length >= 2) {
+    const peak = maxBy(om, (m) => m.campus + m.ppo);
+    charts.push(
+      <Chart key="offers" className={cardClassName} title="Offers each month" subtitle="Every offer by the month it was announced"
+        legend={[{ label: "Campus", color: C.blue }, { label: "PPO", color: C.amber }]}
+        takeaway={peak && `Most offers in ${monthName(peak.month)}: ${peak.campus + peak.ppo}${peak.ppo ? `, ${peak.ppo} of them PPOs` : ""}`}>
+        <MonthBars months={om.map((m) => m.month)} series={[
+          { label: "Campus", color: C.blue, values: om.map((m) => m.campus) },
+          { label: "PPO", color: C.amber, values: om.map((m) => m.ppo) },
+        ]} />
+      </Chart>
+    );
+  }
 
   if (cm.length >= 2) {
     const busiest = maxBy(cm, (m) => m.companies);
@@ -160,20 +174,6 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
       <Chart key="avg" className={cardClassName} title="Average package of companies coming" subtitle="Mean package in each month's JDs, in LPA (a range counts at its minimum)"
         takeaway={first && last && first !== last ? `₹${lpa(first.averageCtcLpa!)} LPA in ${monthName(first.month)}, ₹${lpa(last.averageCtcLpa!)} LPA in ${monthName(last.month)}` : null}>
         <MonthBars months={months} series={[{ label: "Average", color: C.rose, values: cm.map((m) => m.averageCtcLpa ?? 0) }]} format={lpa} />
-      </Chart>
-    );
-  }
-
-  if (om.length >= 2) {
-    const peak = maxBy(om, (m) => m.campus + m.ppo);
-    charts.push(
-      <Chart key="offers" className={cardClassName} title="Offers each month" subtitle="Every offer by the month it was announced"
-        legend={[{ label: "Campus", color: C.blue }, { label: "PPO", color: C.amber }]}
-        takeaway={peak && `Most offers in ${monthName(peak.month)}: ${peak.campus + peak.ppo}${peak.ppo ? `, ${peak.ppo} of them PPOs` : ""}`}>
-        <MonthBars months={om.map((m) => m.month)} series={[
-          { label: "Campus", color: C.blue, values: om.map((m) => m.campus) },
-          { label: "PPO", color: C.amber, values: om.map((m) => m.ppo) },
-        ]} />
       </Chart>
     );
   }
@@ -243,8 +243,8 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
   }
 
   if (charts.length === 0) return null;
-  const shown = open ? charts : charts.slice(0, 2);
-  const hidden = charts.length - 2;
+  const shown = open ? charts : charts.slice(0, 1);
+  const hidden = charts.length - 1;
 
   return (
     <div className="space-y-3">
