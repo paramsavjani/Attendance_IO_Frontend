@@ -27,6 +27,36 @@ export interface PlacementSummary {
   placedByMonth?: PlacementPlacedMonth[];
   averagePlacedByMonthCtcLpa?: number | null;
   coverage: string;
+  /** Month-by-month numbers for the insights charts (older backends leave it out). */
+  insights?: PlacementInsights | null;
+}
+
+export interface PlacementInsights {
+  /** Every offer by the month it was announced ("2026-08"), campus and PPO apart. */
+  offersByMonth: { month: string; campus: number; ppo: number }[];
+  /** Companies by the month their first B.Tech drive opened. */
+  companiesByMonth: InsightCompanyMonth[];
+  /** Placed students by their best offer's package (known packages only). */
+  packageBands: { label: string; students: number }[];
+  /** Companies by the city of their first B.Tech drive, most first. */
+  locations: { city: string; companies: number }[];
+}
+
+export interface InsightCompanyMonth {
+  month: string;
+  companies: number;
+  averageCtcLpa: number | null;
+  internship: number;
+  job: number;
+  internshipAndJob: number;
+  under6: number;
+  from6To10: number;
+  from10To20: number;
+  from20: number;
+  packageUnknown: number;
+  selected: number;
+  noneSelected: number;
+  awaiting: number;
 }
 
 export interface PlacementPlacedMonth {

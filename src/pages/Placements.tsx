@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { SparkIcon } from "@/components/assistant/AssistantFab";
 import { MonthlyPackageCard } from "@/components/placements/MonthlyPackageCard";
+import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, Initials, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { PdfViewer } from "@/components/placements/PdfViewer";
@@ -245,6 +246,8 @@ function ListView() {
       )}
 
       {s?.placedByMonth && <MonthlyPackageCard months={s.placedByMonth} average={s.averagePlacedByMonthCtcLpa} className={card} />}
+
+      {s?.insights && <PlacementInsights insights={s.insights} cardClassName={card} />}
 
       {data && <ExperiencesEntry onOpen={() => {
         Object.assign(listMemory, { query, filter, sort, scrollTop: scrollParent(rootRef.current)?.scrollTop ?? 0 });

@@ -26,7 +26,8 @@ export type PlacementsAction =
   | "experiences_search"
   | "experience_view"
   | "experience_read"
-  | "jd_read";
+  | "jd_read"
+  | "insights_expand";
 
 export function trackPlacements(action: PlacementsAction, meta: Record<string, unknown> = {}) {
   void trackAppEvent("placements", { action, ...meta });
