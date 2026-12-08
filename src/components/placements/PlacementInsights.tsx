@@ -1,8 +1,32 @@
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PlacementInsights as Insights } from "@/lib/placements";
 import { trackPlacements } from "@/lib/placementsTracking";
+
+/**
+ * Logs `insights_chart_view {chart, position, of}` once, the first time at least half of the chart is on screen.
+ * Mounted only while the insights are open, so each expand counts each chart at most once.
+ */
+function SeenOnce({ chart, position, of, children }: { chart: string; position: number; of: number; children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          trackPlacements("insights_chart_view", { chart, position, of });
+          io.disconnect();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [chart, position, of]);
+  return <div ref={ref}>{children}</div>;
+}
 
 /** "2026-07" → "Jul" */
 const monthName = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-IN", { month: "short" }).slice(0, 3);
@@ -143,7 +167,7 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
   const cm = insights.companiesByMonth;
   const months = cm.map((m) => m.month);
   const om = insights.offersByMonth;
-  const charts: React.ReactNode[] = [];
+  const charts: ReactElement[] = [];
 
   if (om.length >= 2) {
     const peak = maxBy(om, (m) => m.campus + m.ppo);
@@ -246,11 +270,17 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
 
   return (
     <div className="space-y-3">
-      {open && charts}
+      {open &&
+        charts.map((c, i) => (
+          <SeenOnce key={String(c.key)} chart={String(c.key)} position={i + 1} of={charts.length}>
+            {c}
+          </SeenOnce>
+        ))}
       <button
         type="button"
         onClick={() => {
-          if (!open) trackPlacements("insights_expand", {});
+          if (!open) trackPlacements("insights_expand", { charts: charts.length });
+            else trackPlacements("insights_collapse", {});
           setOpen(!open);
         }}
         className="flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] text-[12.5px] font-medium text-white/75 active:scale-[0.99]"
