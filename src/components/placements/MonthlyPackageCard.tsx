@@ -20,8 +20,6 @@ export function MonthlyPackageCard({ months: all, average, className }: { months
   const y = (lpa: number) => BASE - ((BASE - TOP) * lpa) / max;
   const points = months.map((m, i) => ({ ...m, x: COL * i + COL / 2, y: y(m.averageCtcLpa) }));
   const path = points.map((p) => `${p.x},${p.y}`).join(" L");
-  // The season label sits at the end of the dashed line that the curve leaves free
-  const labelRight = average == null || points[points.length - 1].averageCtcLpa < average;
 
   return (
     <section className={cn("px-4 pb-2 pt-3", className)}>
@@ -29,6 +27,15 @@ export function MonthlyPackageCard({ months: all, average, className }: { months
       <p className="mt-0.5 text-[11.5px] leading-snug text-white/50">
         Average package of students placed. PPOs not included.
       </p>
+      {/* The average is named here, not on the dashed line, where it collided with points near it */}
+      {average != null && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-[11px] text-white/60">
+          <svg width="16" height="2" aria-hidden="true">
+            <line x1="0" x2="16" y1="1" y2="1" stroke="white" strokeOpacity="0.5" strokeDasharray="3 3" strokeWidth="1.5" />
+          </svg>
+          Overall average <span className="font-semibold text-white/85">₹{average.toFixed(1)}L</span>
+        </p>
+      )}
       {/* Fits the card up to six months, then scrolls sideways */}
       <div className="-mx-4 mt-1 overflow-x-auto [scrollbar-width:none]">
         <svg
@@ -47,12 +54,7 @@ export function MonthlyPackageCard({ months: all, average, className }: { months
           <path d={`M${path} L${points[points.length - 1].x},${BASE} L${points[0].x},${BASE} Z`} fill="url(#monthly-package-fill)" />
           <line x1="0" x2={width} y1={BASE} y2={BASE} stroke="white" strokeOpacity="0.08" />
           {average != null && (
-            <>
-              <line x1="0" x2={width} y1={y(average)} y2={y(average)} stroke="white" strokeOpacity="0.35" strokeDasharray="3 4" />
-              <text x={labelRight ? width - 8 : 8} y={y(average) - 6} textAnchor={labelRight ? "end" : "start"} fontSize="10.5" fill="white" fillOpacity="0.65">
-                Overall average ₹{average.toFixed(1)}L
-              </text>
-            </>
+            <line x1="0" x2={width} y1={y(average)} y2={y(average)} stroke="white" strokeOpacity="0.35" strokeDasharray="3 4" />
           )}
           <path d={`M${path}`} fill="none" stroke={LINE} strokeWidth="2" strokeLinejoin="round" />
           {points.map((p) => (
