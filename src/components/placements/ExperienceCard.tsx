@@ -1,6 +1,7 @@
 import { BadgeCheck, CircleSlash, Clock3, Layers, MessageCircleQuestion } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ExperienceSummary } from "@/lib/placements";
+import { StudentAvatar, type PhotoPerson } from "@/components/StudentPhoto";
 import { CompanyMark } from "@/components/placements/PlacementPieces";
 
 /** Selected (green), Not selected (muted rose) or result not shared (grey). Always an icon + words, never colour alone. */
@@ -35,9 +36,13 @@ export function experienceKind(e: Pick<ExperienceSummary, "offerType" | "role">)
 }
 
 /** One experience in a list: who it was for, the result, the gist, and how long the read is. */
-export function ExperienceCard({ e, showCompany, onOpen }: { e: ExperienceSummary; showCompany: boolean; onOpen: () => void }) {
+export function ExperienceCard({ e, showCompany, onOpen, onPhoto }: { e: ExperienceSummary; showCompany: boolean; onOpen: () => void; onPhoto?: (p: PhotoPerson) => void }) {
+  // Beside the button, not in it: the photo is its own tap target
+  const photo = !showCompany && e.author && onPhoto ? <StudentAvatar person={{ name: e.author.name, rollNumber: e.author.roll, pictureUrl: e.author.pictureUrl }} onOpen={onPhoto} /> : null;
   return (
-    <button type="button" onClick={onOpen} className="block w-full px-3.5 py-3 text-left transition-colors active:bg-white/[0.06]">
+    <div className="relative flex items-start">
+    {photo && <span className="flex pl-3.5 pt-3">{photo}</span>}
+    <button type="button" onClick={onOpen} className={cn("block min-w-0 flex-1 before:absolute before:inset-0 py-3 pr-3.5 text-left transition-colors active:bg-white/[0.06]", photo ? "pl-3" : "pl-3.5")}>
       <span className="flex items-start gap-3">
         {showCompany && <CompanyMark name={e.company} id={e.companyId} size="sm" />}
         <span className="min-w-0 flex-1">
@@ -89,5 +94,6 @@ export function ExperienceCard({ e, showCompany, onOpen }: { e: ExperienceSummar
         </span>
       </span>
     </button>
+    </div>
   );
 }

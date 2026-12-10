@@ -216,6 +216,7 @@ export type ExperienceVerdict = "Selected" | "Not selected" | "Not shared";
 export interface ExperienceAuthor {
   name: string;
   roll: string;
+  pictureUrl?: string | null;
 }
 
 /** One senior's interview experience at a company, without its text. Anonymous unless `author` is set. */

@@ -3,6 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from "react-rout
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { ArrowRight, Building2, ChevronRight, Lightbulb, Search as SearchIcon, X } from "lucide-react";
+import { StudentAvatar, useStudentPhoto, type PhotoPerson } from "@/components/StudentPhoto";
 import { cn } from "@/lib/utils";
 import { trackPlacements } from "@/lib/placementsTracking";
 import { seenPercent, useReadTime } from "@/lib/readTime";
@@ -54,6 +55,7 @@ function ExperienceHub() {
   const [query, setQuery] = useState(preset ? "" : hubMemory.query);
   const [company, setCompany] = useState(preset ?? hubMemory.company);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { openPhoto, viewer } = useStudentPhoto("experiences");
 
   useEffect(() => {
     trackPlacements("experiences_open", { from, company: preset ?? undefined });
@@ -110,6 +112,7 @@ function ExperienceHub() {
 
   return (
     <div ref={rootRef} className="flex flex-1 flex-col gap-3.5 pb-8">
+      {viewer}
       <PageHeader title="Interview experiences" subtitle="Shared by seniors" onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/placements", { replace: true }))} />
 
       {error && <EmptyNote>{error}</EmptyNote>}
@@ -191,7 +194,7 @@ function ExperienceHub() {
           </div>
 
           {groups.map((g) => (
-            <PrepCard key={g.id} id={g.id} name={g.name} inPlacements={g.inPlacements} rows={g.rows} onOpen={open} onCompany={() => navigate(`/placements/${g.id}`, { state: { from: "list" } })} />
+            <PrepCard key={g.id} id={g.id} name={g.name} inPlacements={g.inPlacements} rows={g.rows} onOpen={open} onPhoto={openPhoto} onCompany={() => navigate(`/placements/${g.id}`, { state: { from: "list" } })} />
           ))}
           {rows.length === 0 && <EmptyNote>No experience mentions that yet. Try a company name or a broader topic.</EmptyNote>}
 
@@ -212,7 +215,7 @@ function ExperienceHub() {
 }
 
 /** One "prep card" per company — what its process looks like and what it asks most, then the experiences. */
-function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany }: { name: string; id: string; inPlacements: boolean; rows: ExperienceSummary[]; onOpen: (id: string) => void; onCompany: () => void }) {
+function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany, onPhoto }: { name: string; id: string; inPlacements: boolean; rows: ExperienceSummary[]; onOpen: (id: string) => void; onCompany: () => void; onPhoto: (p: PhotoPerson) => void }) {
   const [all, setAll] = useState(false);
   const n = new Map<string, number>();
   for (const e of rows) for (const t of e.topics) n.set(t, (n.get(t) ?? 0) + 1);
@@ -257,7 +260,13 @@ function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany }: { name: s
       )}
       <div className="relative mt-2 divide-y divide-white/[0.06] border-t border-white/[0.06]">
         {shown.map((e) => (
-          <button key={e.id} type="button" onClick={() => onOpen(e.id)} className="flex w-full items-center gap-2.5 px-3.5 py-2.5 text-left active:bg-white/[0.06]">
+          <div key={e.id} className="relative flex items-center">
+            {e.author && (
+              <span className="flex pl-3.5">
+                <StudentAvatar person={{ name: e.author.name, rollNumber: e.author.roll, pictureUrl: e.author.pictureUrl }} onOpen={onPhoto} />
+              </span>
+            )}
+          <button type="button" onClick={() => onOpen(e.id)} className={cn("flex min-w-0 flex-1 items-center gap-2.5 before:absolute before:inset-0 py-2.5 pr-3.5 text-left active:bg-white/[0.06]", e.author ? "pl-2.5" : "pl-3.5")}>
             <span className={cn("h-2 w-2 shrink-0 rounded-full", e.verdict === "Selected" ? "bg-emerald-400" : e.verdict === "Not selected" ? "bg-rose-300/70" : "bg-white/25")} />
             <span className="min-w-0 flex-1">
               <span className={cn("block truncate text-[13px] font-semibold leading-tight", e.author ? "text-white/90" : "text-white/60")}>
@@ -270,6 +279,7 @@ function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany }: { name: s
             </span>
             <ChevronRight className="h-4 w-4 shrink-0 text-white/25" />
           </button>
+          </div>
         ))}
       </div>
       {rows.length > 3 && (
@@ -289,6 +299,7 @@ function ExperienceReader({ id }: { id: string }) {
   const [error, setError] = useState<string | null>(null);
   const [more, setMore] = useState<ExperienceSummary[]>([]);
   const rootRef = useRef<HTMLDivElement>(null);
+  const { openPhoto, viewer } = useStudentPhoto("experiences");
   const articleRef = useRef<HTMLElement>(null);
 
   // How long they actually read it and how far they got (admin site: Placements → Interview experiences)
@@ -340,6 +351,7 @@ function ExperienceReader({ id }: { id: string }) {
 
   return (
     <div ref={rootRef} className="flex flex-1 flex-col gap-4 pb-8">
+      {viewer}
       <div className="flex items-center gap-3">
         <BackButton onClick={back} />
         <p className="min-w-0 flex-1 truncate text-[13px] text-white/45">Interview experiences</p>
@@ -362,14 +374,7 @@ function ExperienceReader({ id }: { id: string }) {
         </div>
         {e.author && (
           <div className="relative mt-3 flex items-center gap-2.5 rounded-xl bg-black/25 px-3 py-2.5">
-            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-violet-500/20 text-[12px] font-bold text-violet-100">
-              {e.author.name
-                .split(/\s+/)
-                .map((w) => w[0])
-                .slice(0, 2)
-                .join("")
-                .toUpperCase()}
-            </span>
+            <StudentAvatar person={{ name: e.author.name, rollNumber: e.author.roll, pictureUrl: e.author.pictureUrl }} onOpen={openPhoto} />
             <span className="min-w-0">
               <span className="block text-[11px] leading-tight text-white/45">Written by</span>
               <span className="mt-0.5 block truncate text-[13px] font-semibold leading-tight">
@@ -446,7 +451,7 @@ function ExperienceReader({ id }: { id: string }) {
           </h2>
           <div className={cn(card, "divide-y divide-white/[0.06]")}>
             {more.map((o) => (
-              <ExperienceCard key={o.id} e={o} showCompany={false} onOpen={() => navigate(`/placements/experiences/${o.id}`, { replace: true })} />
+              <ExperienceCard key={o.id} e={o} showCompany={false} onPhoto={openPhoto} onOpen={() => navigate(`/placements/experiences/${o.id}`, { replace: true })} />
             ))}
           </div>
         </section>

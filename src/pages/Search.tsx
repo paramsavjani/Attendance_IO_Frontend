@@ -19,6 +19,7 @@ import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { toast } from "sonner";
 import { hexToHslLightened, cn } from "@/lib/utils";
 import { Capacitor } from "@capacitor/core";
+import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { photoThumb } from "@/lib/photoUrl";
@@ -88,6 +89,7 @@ export default function Search() {
   const { student: me } = useAuth();
   const assistantAllowed = !me?.isDemo;
   const [searchParams, setSearchParams] = useSearchParams();
+  const { openPhoto, viewer } = useStudentPhoto("search_list");
   const studentIdParam = searchParams.get("studentId");
 
   const [query, setQuery] = useState("");
@@ -805,14 +807,11 @@ export default function Search() {
                 key={item.id}
                 className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 border-b border-border/40 last:border-0 transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-primary/10 shrink-0 overflow-hidden">
-                  <img
-                    src={photoThumb(item.viewedStudentPictureUrl) || "/user-icons/user2.png"}
-                    alt={item.viewedStudentName}
-                    className="w-9 h-9 rounded-full object-cover"
-                    onError={(e) => { e.currentTarget.src = "/user-icons/user2.png"; }}
-                  />
-                </div>
+                <StudentAvatar
+                  person={{ id: item.viewedStudentId, name: item.viewedStudentName, rollNumber: item.viewedStudentRollNumber, pictureUrl: item.viewedStudentPictureUrl }}
+                  onOpen={openPhoto}
+                  fallback={<NoPhoto className="h-9 w-9" />}
+                />
 
                 <button
                   onMouseDown={(e) => e.preventDefault()}
@@ -876,16 +875,11 @@ export default function Search() {
                 key={`all-${item.id}`}
                 className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 border-b border-border/40 last:border-0 transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-primary/10 shrink-0 overflow-hidden">
-                  <img
-                    src={photoThumb(item.viewedStudentPictureUrl) || "/user-icons/user2.png"}
-                    alt={item.viewedStudentName}
-                    className="w-9 h-9 rounded-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src = "/user-icons/user2.png";
-                    }}
-                  />
-                </div>
+                <StudentAvatar
+                  person={{ id: item.viewedStudentId, name: item.viewedStudentName, rollNumber: item.viewedStudentRollNumber, pictureUrl: item.viewedStudentPictureUrl }}
+                  onOpen={openPhoto}
+                  fallback={<NoPhoto className="h-9 w-9" />}
+                />
 
                 <button
                   onClick={() => {
@@ -963,8 +957,12 @@ export default function Search() {
       {!isSearching && students.length > 0 && (
         <div className="space-y-2">
           {students.map((student) => (
-            <button
-              key={student.id}
+            <div key={student.id} className="relative flex items-center rounded-xl border border-border bg-card transition-transform has-[>button:last-child:active]:scale-98">
+              <span className="flex pl-4">
+                <StudentAvatar person={student} onOpen={openPhoto} className="h-10 w-10" fallback={<NoPhoto className="h-10 w-10" />} />
+              </span>
+              <button
+              type="button"
               onClick={() => {
                 setSelectedStudent(student);
                 saveToHistory(student);
@@ -974,18 +972,8 @@ export default function Search() {
                   return newParams;
                 });
               }}
-              className="bg-card rounded-xl p-4 border border-border flex items-center gap-3 text-left w-full active:scale-98 transition-transform"
+              className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-3 pr-4 text-left before:absolute before:inset-0"
             >
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
-                <img
-                  src={photoThumb(student.pictureUrl) || "/user-icons/user2.png"}
-                  alt={student.name}
-                  className="w-10 h-10 rounded-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src = "/user-icons/user2.png";
-                  }}
-                />
-              </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{student.name}</p>
                 <p className="text-xs text-muted-foreground">{student.rollNumber}</p>
@@ -1017,6 +1005,7 @@ export default function Search() {
                 </span>
               )}
             </button>
+            </div>
           ))}
           {hasMore && (
             <div ref={loadMoreRef} className="flex items-center justify-center py-4 text-muted-foreground" aria-live="polite">
@@ -1039,8 +1028,13 @@ export default function Search() {
           onOpen={(q, origin) => revealFrom(origin, () => navigate(q ? `/assistant?q=${encodeURIComponent(q)}` : "/assistant"))}
         />
       )}
+      {viewer}
     </div>
   );
+}
+
+function NoPhoto({ className }: { className?: string }) {
+  return <img src="/user-icons/user2.png" alt="" className={cn("shrink-0 rounded-full object-cover", className)} />;
 }
 
 /**

@@ -112,12 +112,6 @@ export function CompanyMark({ name, id, size = "md" }: { name: string; id?: stri
   );
 }
 
-export function Initials({ name }: { name: string }) {
-  const parts = name.trim().split(/\s+/);
-  const text = ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
-  return <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[12px] font-semibold text-white/75">{text || "?"}</span>;
-}
-
 export function EmptyNote({ children }: { children: React.ReactNode }) {
   return <div className={cn(card, "px-4 py-6 text-center text-[13px] leading-relaxed text-white/50")}>{children}</div>;
 }
