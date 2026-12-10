@@ -173,6 +173,7 @@ export interface PlacementSelection {
   announcedOn: string | null;
   programme: string | null;
   notes: string | null;
+  pictureUrl?: string | null;
 }
 
 export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {

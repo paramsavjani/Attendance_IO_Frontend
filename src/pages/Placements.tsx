@@ -28,6 +28,9 @@ import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, Initials, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { PdfViewer } from "@/components/placements/PdfViewer";
+import { PhotoViewer } from "@/components/PhotoViewer";
+import { trackAppEvent } from "@/contexts/AuthContext";
+import { photoThumb } from "@/lib/photoUrl";
 import { cn } from "@/lib/utils";
 import {
   fetchExperiences,
@@ -47,6 +50,7 @@ import {
   type PlacementJdFile,
   type PlacementList,
   type PlacementProfile,
+  type PlacementSelection,
   PlacementsForbiddenError,
 } from "@/lib/placements";
 
@@ -443,6 +447,14 @@ function CompanyView({ id }: { id: string }) {
   const [company, setCompany] = useState<PlacementCompany | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("selected");
+  // Kept after closing, so the photo stays up while the viewer fades out
+  const [photoOf, setPhotoOf] = useState<PlacementSelection | null>(null);
+  const [photoOpen, setPhotoOpen] = useState(false);
+  const openPhoto = (x: PlacementSelection) => {
+    setPhotoOf(x);
+    setPhotoOpen(true);
+    trackAppEvent("profile_photo_view", { rollNumber: x.studentId, studentName: x.name, source: "placements", companyId: id }).catch(console.error);
+  };
   const [experiences, setExperiences] = useState<ExperienceSummary[]>([]);
 
   useEffect(() => {
@@ -608,7 +620,7 @@ function CompanyView({ id }: { id: string }) {
             <div className={cn(card, "divide-y divide-white/[0.06]")}>
               {selected.map((x, i) => (
                 <div key={`${x.studentId}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <Initials name={x.name ?? "?"} />
+                  <StudentPhoto student={x} onOpen={() => openPhoto(x)} />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-1.5">
                       <p className="truncate text-[13.5px] font-semibold">{titleCase(x.name ?? "")}</p>
@@ -625,6 +637,8 @@ function CompanyView({ id }: { id: string }) {
             </div>
           </section>
         ))}
+
+      <PhotoViewer open={photoOpen} onOpenChange={setPhotoOpen} src={photoOf?.pictureUrl} name={titleCase(photoOf?.name ?? "")} subtitle={photoOf?.studentId} />
 
       {tab === "interviews" && (
         <section>
@@ -662,6 +676,22 @@ function CompanyView({ id }: { id: string }) {
         Packages are what the company advertised on the placement portal or in the cell's mails, not anyone's offer letter. PPO packages are as reported by students.
       </p>
     </div>
+  );
+}
+
+/** A selected student's photo, opening full screen on tap; their initials when there is no photo (or it won't load). */
+function StudentPhoto({ student: x, onOpen }: { student: PlacementSelection; onOpen: () => void }) {
+  const [broken, setBroken] = useState(false);
+  if (!x.pictureUrl || broken) return <Initials name={x.name ?? "?"} />;
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`View ${titleCase(x.name ?? "")}'s photo`}
+      className="relative h-9 w-9 shrink-0 touch-manipulation rounded-full bg-white/[0.07] transition-transform after:absolute after:-inset-1 active:scale-95"
+    >
+      <img src={photoThumb(x.pictureUrl)} alt="" loading="lazy" decoding="async" draggable={false} onError={() => setBroken(true)} className="h-full w-full rounded-full object-cover" />
+    </button>
   );
 }
 
