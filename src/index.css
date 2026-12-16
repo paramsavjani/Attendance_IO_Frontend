@@ -183,19 +183,32 @@ html.sunrise-active .gemini-border::before {
     0 1px 0 hsl(0 0% 100% / 0.1) inset;
 }
 
-/* The bottom bar as a piece of glass. The lit rim is drawn here; the bending of the page behind it
-   comes from NavLens, which adds .is-lens where the browser can do it. */
-.nav-glass {
+/* The bottom bar (GlassTabBar). The lit rims are drawn here; the bending of what is behind comes
+   from Lens, which adds .is-lens where the browser can do it. Moving parts are driven by script. */
+.tab-bar {
   position: relative;
-  border: 0;
+  display: flex;
+  width: min(100vw - 24px, 372px);
+  padding: 4px;
+  border-radius: 999px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.nav-glass {
+  background: linear-gradient(180deg, hsl(0 0% 14% / 0.86), hsl(0 0% 8% / 0.9));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow:
     0 10px 30px hsl(0 0% 0% / 0.45),
     0 2px 6px hsl(0 0% 0% / 0.3),
     inset 0 0 14px hsl(0 0% 100% / 0.06);
 }
 .nav-glass.is-lens {
-  background: linear-gradient(180deg, hsl(0 0% 14% / 0.5), hsl(0 0% 6% / 0.58));
-  backdrop-filter: var(--nav-lens) saturate(160%);
+  background: linear-gradient(180deg, hsl(0 0% 15% / 0.52), hsl(0 0% 7% / 0.6));
+  backdrop-filter: var(--lens) saturate(160%);
 }
 html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 9% / 0.88);
@@ -203,7 +216,7 @@ html.sunrise-active .nav-glass.is-lens {
 }
 /* Light catches the top-left and, through the glass, the bottom-right */
 .nav-glass::before,
-.nav-glass-active::before {
+.tab-drop::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -221,14 +234,63 @@ html.sunrise-active .nav-glass.is-lens {
   mask-composite: exclude;
   pointer-events: none;
 }
-.nav-glass-active {
-  background: linear-gradient(180deg, hsl(var(--primary) / 0.34), hsl(var(--primary) / 0.2));
+
+.tab-pill,
+.tab-drop {
+  position: absolute;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.tab-pill {
+  width: var(--tab);
+  background: hsl(0 0% 100% / 0.11);
+}
+.tab-bar[data-none] .tab-pill {
+  visibility: hidden;
+}
+.tab-drop {
+  opacity: 0;
+  background: hsl(0 0% 100% / 0.07);
   box-shadow:
-    inset 0 1px 6px hsl(0 0% 100% / 0.14),
-    0 2px 10px hsl(0 0% 0% / 0.25);
+    0 6px 20px hsl(0 0% 0% / 0.35),
+    inset 1px 1.5px 2px hsl(0 0% 100% / 0.35),
+    inset -1px -1.5px 2px hsl(0 0% 100% / 0.16),
+    inset 0 0 12px hsl(0 0% 100% / 0.07);
+}
+.tab-drop.is-lens {
+  backdrop-filter: var(--lens) saturate(140%) brightness(1.12);
 }
 
-/* Compact nav for very small phones (≤ 360px) */
+.tab-item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  border-radius: 999px;
+  color: hsl(0 0% 100% / 0.82);
+  transition: color 0.16s;
+}
+.tab-item[data-lit] {
+  color: hsl(234 100% 78%);
+}
+.tab-item:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+/* Without a real lens the lit tab grows by itself, so the drop still seems to magnify */
+.tab-item > * {
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.tab-bar[data-held]:not(:has(.tab-drop.is-lens)) .tab-item[data-lit] > * {
+  transform: scale(1.16);
+}
+
+/* Compact glass bars on very small phones (≤ 360px) */
 @media (max-width: 360px) {
   .liquid-nav {
     gap: 0.25rem;
