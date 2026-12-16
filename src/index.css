@@ -183,6 +183,51 @@ html.sunrise-active .gemini-border::before {
     0 1px 0 hsl(0 0% 100% / 0.1) inset;
 }
 
+/* The bottom bar as a piece of glass. The lit rim is drawn here; the bending of the page behind it
+   comes from NavLens, which adds .is-lens where the browser can do it. */
+.nav-glass {
+  position: relative;
+  border: 0;
+  box-shadow:
+    0 10px 30px hsl(0 0% 0% / 0.45),
+    0 2px 6px hsl(0 0% 0% / 0.3),
+    inset 0 0 14px hsl(0 0% 100% / 0.06);
+}
+.nav-glass.is-lens {
+  background: linear-gradient(180deg, hsl(0 0% 14% / 0.5), hsl(0 0% 6% / 0.58));
+  backdrop-filter: var(--nav-lens) saturate(160%);
+}
+html.sunrise-active .nav-glass.is-lens {
+  background: hsl(0 0% 9% / 0.88);
+  backdrop-filter: none;
+}
+/* Light catches the top-left and, through the glass, the bottom-right */
+.nav-glass::before,
+.nav-glass-active::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  background: linear-gradient(
+    160deg,
+    hsl(0 0% 100% / 0.55),
+    hsl(0 0% 100% / 0.1) 30%,
+    hsl(0 0% 100% / 0.05) 65%,
+    hsl(0 0% 100% / 0.38)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+.nav-glass-active {
+  background: linear-gradient(180deg, hsl(var(--primary) / 0.34), hsl(var(--primary) / 0.2));
+  box-shadow:
+    inset 0 1px 6px hsl(0 0% 100% / 0.14),
+    0 2px 10px hsl(0 0% 0% / 0.25);
+}
+
 /* Compact nav for very small phones (≤ 360px) */
 @media (max-width: 360px) {
   .liquid-nav {

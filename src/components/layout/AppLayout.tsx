@@ -10,6 +10,7 @@ import {
 import { cn } from "@/lib/utils";
 import { AssistantFab, FAB_TOP, useAssistantFabVisible } from "@/components/assistant/AssistantFab";
 import { Capacitor } from "@capacitor/core";
+import { NavLens } from "@/components/layout/NavLens";
 import { FEEDBACK_READ_EVENT, fetchMyFeedback } from "@/lib/feedback";
 
 interface AppLayoutProps {
@@ -158,11 +159,9 @@ export function AppLayout({ children }: AppLayoutProps) {
       >
         <div
           ref={navRef}
-          className={cn(
-            "liquid-nav flex items-center gap-1.5 rounded-full p-2",
-            "border-border/70 bg-card/85",
-            "max-w-[calc(100vw-16px)] justify-center"
-          )}
+          // One width for every tab: the lens is cut to this size, and a bar that resized on each
+          // tab change would need a new one every frame of the animation.
+          className="liquid-nav nav-glass flex w-[352px] max-w-[calc(100vw-16px)] items-center justify-between rounded-full p-2"
           onTouchStart={handleTouchStart}
           onTouchMove={handleTouchMove}
           onTouchEnd={handleTouchEnd}
@@ -183,8 +182,8 @@ export function AppLayout({ children }: AppLayoutProps) {
                   "transition-all duration-300 ease-spring",
                   "active:scale-95",
                   isActive
-                    ? "bg-primary/20 text-foreground shadow-[0_2px_14px_-50px_hsl(var(--primary)/0.55),0_0_0_1px_hsl(var(--primary)/0.35)_inset]"
-                    : "text-muted-foreground hover:text-foreground/90"
+                    ? "nav-glass-active text-foreground"
+                    : "text-foreground/75 hover:text-foreground"
                 )}
                 aria-current={isActive ? "page" : undefined}
               >
@@ -197,7 +196,7 @@ export function AppLayout({ children }: AppLayoutProps) {
                 <item.icon
                   className={cn(
                     "h-[18px] w-[18px] shrink-0 transition-all duration-300 ease-spring",
-                    isActive && "scale-105 text-primary drop-shadow-[0_0_10px_hsl(var(--primary)/0.45)]"
+                    isActive && "scale-105 drop-shadow-[0_0_8px_hsl(var(--primary)/0.9)]"
                   )}
                 />
                 <span
@@ -213,6 +212,8 @@ export function AppLayout({ children }: AppLayoutProps) {
             );
           })}
         </div>
+        {/* After the bar, so the bar is already there to measure when this mounts */}
+        <NavLens target={navRef} />
       </nav>
     </div>
   );
