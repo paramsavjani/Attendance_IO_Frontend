@@ -20,7 +20,7 @@ interface Props<T extends string> {
   className?: string;
 }
 
-const SIZE = { pill: 36, lift: 6 };
+const SIZE = { pill: 36, lift: 8, calm: true };
 
 /** The tabs at the top of a page: the bottom bar's glass, in one line. */
 export function GlassSegmentedControl<T extends string>({ segments, value, onChange, label, className }: Props<T>) {

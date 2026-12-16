@@ -24,6 +24,7 @@ const SPRINGS = {
   jelly: { response: 1.09, damping: 0.377 },
   wobble: { response: 0.48, damping: 0.165 },
   settle: { response: 0.43, damping: 0.22 },
+  settleCalm: { response: 0.25, damping: 1 },
 } satisfies Record<string, Spring>;
 
 /** One exact step of a damped spring, so the motion is the same at any frame rate. */
@@ -49,8 +50,11 @@ function step(s: Moving, target: number, { response, damping }: Spring, dt: numb
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const at = (value: number): Moving => ({ value, velocity: 0 });
 
-/** The bar's resting pill height, and how far its lens grows past the pill. */
-export type BarSize = { pill: number; lift: number };
+/**
+ * The bar's resting pill height, and how far its lens grows past the pill. A `calm` bar is for small
+ * text: its pill turns into the lens instead of swapping with it, and lands without a wobble.
+ */
+export type BarSize = { pill: number; lift: number; calm?: boolean };
 
 export type Frame = {
   /** Middle of the lens along the bar, and its size next to the resting pill's. */
@@ -166,6 +170,7 @@ export class TabBarMotion {
 
   advance(seconds: number) {
     const s = this.s;
+    const settle = this.size.calm ? SPRINGS.settleCalm : SPRINGS.settle;
     // A late frame is not one long step, or the jelly would be pulled too hard
     let left = Math.min(seconds, 0.1);
     while (left > 1e-6) {
@@ -179,7 +184,7 @@ export class TabBarMotion {
       // The lens is soft: changing speed stretches it along the bar and thins it across
       const pull = (Math.abs(s.x.velocity) - Math.abs(speed)) / h;
       const stretch = s.flying ? clamp(pull * 1.16e-5, -0.33, 0.33) : clamp(pull * 3.5e-5, -3, 3);
-      step(s.jelly, s.glass ? stretch : 0, !s.glass ? SPRINGS.settle : s.flying ? SPRINGS.wobble : SPRINGS.jelly, h);
+      step(s.jelly, s.glass ? stretch : 0, !s.glass ? settle : s.flying ? SPRINGS.wobble : SPRINGS.jelly, h);
       step(s.lift, s.glass ? 1 : 0, s.glass ? SPRINGS.lift : SPRINGS.sink, h);
       step(s.optic, s.glass ? 1 : 0, s.glass ? SPRINGS.fill : SPRINGS.sink, h);
       step(s.fill, s.glass ? 0 : 1, s.glass ? SPRINGS.fill : SPRINGS.refill, h);

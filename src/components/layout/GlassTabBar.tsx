@@ -22,7 +22,7 @@ export function GlassTabBar({
   onSelect: (index: number) => void;
 }) {
   return (
-    <GlassTrack count={tabs.length} selected={selected} size={SIZE} refracts onSelect={onSelect}>
+    <GlassTrack count={tabs.length} selected={selected} size={SIZE} onSelect={onSelect}>
       {(lit, click) =>
         tabs.map((tab, index) => (
           <button

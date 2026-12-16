@@ -1937,7 +1937,7 @@ export default function Dashboard() {
             )}
           </TabsContent>
 
-          <TabsContent value="subjects" className="mt-4 min-w-0 flex-1 overflow-y-auto overflow-x-hidden space-y-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
+          <TabsContent value="subjects" className="-mx-4 mt-2 min-w-0 px-4 flex-1 overflow-y-auto overflow-x-hidden space-y-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
             {enrolledSubjects.length === 0 ? (
               <div className="text-center py-12">
                 <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
@@ -1948,7 +1948,7 @@ export default function Dashboard() {
               </div>
             ) : (
               <>
-                <div className="sticky top-0 z-10 pt-0 pb-2 mb-2 bg-background/90 dark:bg-background/85 backdrop-blur-md border-b border-border/40">
+                <div className="sticky top-0 z-10 pt-2 pb-2 mb-2 bg-background/90 dark:bg-background/85 backdrop-blur-md border-b border-border/40">
                   <div className="flex items-center gap-2">
                     <GlassSegmentedControl
                       label="Attendance source"

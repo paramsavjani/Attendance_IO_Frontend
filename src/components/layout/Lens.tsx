@@ -8,10 +8,20 @@ const ONLY = {
   b: "0 0 0 0 0  0 0 0 0 0  0 0 1 0 0  0 0 0 1 0",
 };
 
+/** The filter for a strength of 0 to 1, for a Lens made with `levels`. */
+export const lensAt = (el: HTMLElement | null, strength: number, levels: number) => {
+  const level = Math.round(strength * levels);
+  return level && el?.dataset.lens ? `url(#${el.dataset.lens}-${level})` : "none";
+};
+
 /**
  * Turns the pill it is given into a lens: what is behind bends at the rim, with the faint colour
  * fringe real glass has. Where the browser can't do it, nothing is added. Render it after its target,
  * and keep `shape` a constant: the map is only cut again when the target changes size.
+ *
+ * With `levels` it makes that many filters of growing strength and leaves the choice to the caller:
+ * `lensAt` gives the one to use. A lens that grows from nothing never has to be faded in over the
+ * text, which would show every word twice.
  */
 export function Lens({
   name,
@@ -19,6 +29,7 @@ export function Lens({
   shape,
   blur,
   fringe,
+  levels,
 }: {
   name: string;
   target: RefObject<HTMLElement>;
@@ -26,6 +37,7 @@ export function Lens({
   blur: number;
   /** How much less blue is bent than red, 0 to 1. */
   fringe: number;
+  levels?: number;
 }) {
   const [lens, setLens] = useState<{ id: string; url: string; reach: number; w: number; h: number } | null>(null);
 
@@ -54,8 +66,12 @@ export function Lens({
     const el = target.current;
     if (!el || !lens) return;
     el.style.setProperty("--lens", `url(#${lens.id})`);
+    el.dataset.lens = lens.id;
     el.classList.add("is-lens");
-    return () => el.classList.remove("is-lens");
+    return () => {
+      delete el.dataset.lens;
+      el.classList.remove("is-lens");
+    };
   }, [target, lens]);
 
   if (!lens) return null;
@@ -73,26 +89,33 @@ export function Lens({
     </>
   );
 
+  const filter = (id: string, strength: number) => (
+    <filter
+      key={id}
+      id={id}
+      x="0"
+      y="0"
+      width={lens.w}
+      height={lens.h}
+      filterUnits="userSpaceOnUse"
+      primitiveUnits="userSpaceOnUse"
+      colorInterpolationFilters="sRGB"
+    >
+      <feImage href={lens.url} x="0" y="0" width={lens.w} height={lens.h} preserveAspectRatio="none" result="map" />
+      <feGaussianBlur in="SourceGraphic" stdDeviation={blur * strength} result="soft" />
+      {bend("r", strength)}
+      {bend("g", strength * (1 - fringe / 2))}
+      {bend("b", strength * (1 - fringe))}
+      <feBlend in="r" in2="g" mode="screen" result="rg" />
+      <feBlend in="rg" in2="b" mode="screen" />
+    </filter>
+  );
+
   return (
     <svg aria-hidden width="0" height="0" className="pointer-events-none absolute">
-      <filter
-        id={lens.id}
-        x="0"
-        y="0"
-        width={lens.w}
-        height={lens.h}
-        filterUnits="userSpaceOnUse"
-        primitiveUnits="userSpaceOnUse"
-        colorInterpolationFilters="sRGB"
-      >
-        <feImage href={lens.url} x="0" y="0" width={lens.w} height={lens.h} preserveAspectRatio="none" result="map" />
-        <feGaussianBlur in="SourceGraphic" stdDeviation={blur} result="soft" />
-        {bend("r", 1)}
-        {bend("g", 1 - fringe / 2)}
-        {bend("b", 1 - fringe)}
-        <feBlend in="r" in2="g" mode="screen" result="rg" />
-        <feBlend in="rg" in2="b" mode="screen" />
-      </filter>
+      {levels
+        ? Array.from({ length: levels }, (_, i) => filter(`${lens.id}-${i + 1}`, (i + 1) / levels))
+        : filter(lens.id, 1)}
     </svg>
   );
 }

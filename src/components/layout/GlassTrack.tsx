@@ -1,10 +1,13 @@
 import { CSSProperties, HTMLAttributes, PointerEvent, ReactNode, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Lens } from "@/components/layout/Lens";
+import { Lens, lensAt } from "@/components/layout/Lens";
 import { BAR_INSET, BarSize, Frame, TabBarMotion } from "@/lib/tabBarMotion";
 import { cn } from "@/lib/utils";
 
 const BAR_SHAPE = { bezel: 20, depth: 46 };
 const DROP_SHAPE = { bezel: 20, depth: 13, zoom: 1.16 };
+/** For small text: a softer rim, so letters are not torn at the edge. */
+const CALM_SHAPE = { bezel: 12, depth: 3, zoom: 1.16 };
+const LEVELS = 12;
 const FRAME = 1000 / 60;
 
 const lessMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -18,7 +21,6 @@ export function GlassTrack({
   count,
   selected,
   size,
-  refracts = false,
   onSelect,
   children,
   className,
@@ -28,17 +30,16 @@ export function GlassTrack({
   /** -1 when no tab is chosen. */
   selected: number;
   size: BarSize;
-  /** Bend what is behind the bar too; only worth it where the page scrolls under it. */
-  refracts?: boolean;
   onSelect: (index: number) => void;
   /** The tabs. `lit` is the one to light up; `click` is for the keyboard and screen readers, as fingers and mice are handled here. */
   children: (lit: number, click: (index: number) => void) => ReactNode;
 } & Omit<HTMLAttributes<HTMLDivElement>, "children" | "onSelect">) {
-  const { pill: pillHeight, lift } = size;
+  const { pill: pillHeight, lift, calm } = size;
   const bar = useRef<HTMLDivElement>(null);
   const glass = useRef<HTMLSpanElement>(null);
   const pill = useRef<HTMLSpanElement>(null);
   const drop = useRef<HTMLSpanElement>(null);
+  const gloss = useRef<HTMLSpanElement>(null);
   const motion = useRef<TabBarMotion | null>(null);
   const pointer = useRef<number | null>(null);
   const loop = useRef(0);
@@ -53,9 +54,24 @@ export function GlassTrack({
     const m = motion.current!;
     const place = (halfWidth: number, halfHeight: number) =>
       `translateX(${f.x - halfWidth}px) scale(${f.halfWidth / halfWidth}, ${f.halfHeight / halfHeight})`;
+    const dropped = place(m.tabWidth / 2 + lift, pillHeight / 2 + lift);
+    if (calm) {
+      return [
+        [drop, { transform: dropped }],
+        [
+          drop,
+          {
+            backdropFilter: lensAt(drop.current, f.glass, LEVELS),
+            // Undoes the squeeze of the scale above, so the ends stay round
+            borderRadius: `${(f.halfHeight * (m.tabWidth / 2 + lift)) / f.halfWidth}px / 50%`,
+          },
+        ],
+        [gloss, { opacity: f.glass }],
+      ] as const;
+    }
     return [
       [pill, { transform: place(m.tabWidth / 2, pillHeight / 2), opacity: f.fill }],
-      [drop, { transform: place(m.tabWidth / 2 + lift, pillHeight / 2 + lift), opacity: f.glass }],
+      [drop, { transform: dropped, opacity: f.glass }],
     ] as const;
   };
 
@@ -97,9 +113,9 @@ export function GlassTrack({
     draw();
     if (frames.length < 2 || lessMotion()) return;
     frames.push(looks(m.frame()));
-    const plays = [pill, drop].map((el, i) =>
+    const plays = frames[0].map(([el], i) =>
       el.current!.animate(
-        frames.map((f) => f[i][1]),
+        frames.map((f) => ({ ...f[i][1] })),
         { duration: (frames.length - 1) * FRAME, easing: "linear" },
       ),
     );
@@ -204,7 +220,7 @@ export function GlassTrack({
       onContextMenu={(e) => e.preventDefault()}
     >
       <span ref={glass} aria-hidden className="nav-glass absolute inset-0 rounded-full" />
-      <span ref={pill} aria-hidden className="tab-pill" style={{ height: pillHeight, top: BAR_INSET }} />
+      {!calm && <span ref={pill} aria-hidden className="tab-pill" style={{ height: pillHeight, top: BAR_INSET }} />}
       {children(lit, (index) => performance.now() - lastTouch.current > 500 && onSelect(index))}
       <span
         ref={drop}
@@ -215,10 +231,18 @@ export function GlassTrack({
           height: pillHeight + 2 * lift,
           top: BAR_INSET - lift,
         }}
-      />
+      >
+        {calm && <span ref={gloss} className="tab-gloss" />}
+      </span>
       {/* After the elements they work on, so those are there to measure */}
-      {refracts && <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.6} fringe={0.1} />}
-      <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.45} fringe={0.03} />
+      {calm ? (
+        <Lens name="calm-lens" target={drop} shape={CALM_SHAPE} blur={0} fringe={0} levels={LEVELS} />
+      ) : (
+        <>
+          <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.6} fringe={0.1} />
+          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.45} fringe={0.03} />
+        </>
+      )}
     </div>
   );
 }

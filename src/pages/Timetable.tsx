@@ -1135,7 +1135,7 @@ export default function Timetable() {
 
   return (
 
-    <div className="h-full flex flex-col overflow-hidden pb-2">
+    <div className="-mx-4 h-full flex flex-col overflow-hidden px-4 pb-2">
       {/* Header */}
       <div className="flex items-center justify-between mb-3">
         <div className="flex items-center gap-2">
