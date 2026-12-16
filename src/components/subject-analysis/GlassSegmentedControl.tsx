@@ -60,7 +60,7 @@ export function GlassSegmentedControl<T extends string>({ segments, value, onCha
             <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold">
               {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
               {name}
-              {count != null && <span className="font-medium tabular-nums opacity-60">{count}</span>}
+              {count != null && <span className="font-medium tabular-nums opacity-80">{count}</span>}
             </span>
           </button>
         ))
