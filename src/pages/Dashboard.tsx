@@ -27,7 +27,8 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { API_CONFIG, authenticatedFetch, getAppBuildNumber } from "@/lib/api";
@@ -91,6 +92,17 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { DemoBanner } from "@/components/DemoBanner";
+
+const HOME_TABS: GlassSegment<string>[] = [
+  { value: "schedule", label: "Schedule" },
+  { value: "lab-tutorial", label: "Lab & Tut" },
+  { value: "subjects", label: "Subjects" },
+];
+
+const ATTENDANCE_SOURCES: GlassSegment<"total" | "official">[] = [
+  { value: "total", label: "My tracking" },
+  { value: "official", label: "Institute", icon: ShieldCheck },
+];
 
 /** First Play Store build (1.0.362) the widget popup is shown on; older ones get the update prompt. */
 const WIDGET_POPUP_MIN_BUILD = 411;
@@ -1366,7 +1378,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
-      <div className="flex h-full min-w-0 flex-col overflow-hidden pb-2">
+      <div className="-mx-4 flex h-full min-w-0 flex-col overflow-hidden px-4 pb-2">
         {/* Header - matching timetable style */}
         <div className="flex items-center justify-between mb-2">
           <div>
@@ -1403,34 +1415,8 @@ export default function Dashboard() {
           </div>
         </div>
 
-        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0 flex-1 flex flex-col overflow-hidden">
-          <TabsList className="relative grid w-full grid-cols-3 p-1 gap-1 h-11 rounded-2xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-3xl shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] dark:shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]">
-            <div
-              className="absolute top-1 bottom-1 left-0.5 rounded-3xl bg-white/80 dark:bg-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.3)] backdrop-blur-xl border border-white/20 transition-all duration-300 ease-spring"
-              style={{
-                width: "calc((100% - 4px) / 3)",
-                transform: `translateX(${activeTab === "schedule" ? "0%" : activeTab === "lab-tutorial" ? "100%" : "200%"})`
-              }}
-            />
-            <TabsTrigger
-              value="schedule"
-              className="relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 bg-transparent data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground/70 outline-none hover:text-foreground px-1"
-            >
-              Schedule
-            </TabsTrigger>
-            <TabsTrigger
-              value="lab-tutorial"
-              className="relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 bg-transparent data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground/70 outline-none hover:text-foreground px-1"
-            >
-              Lab & Tut
-            </TabsTrigger>
-            <TabsTrigger
-              value="subjects"
-              className="relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 bg-transparent data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground/70 outline-none hover:text-foreground px-1"
-            >
-              Subjects
-            </TabsTrigger>
-          </TabsList>
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0 min-h-0 flex-1 flex flex-col">
+          <GlassSegmentedControl label="Home" segments={HOME_TABS} value={activeTab} onChange={setActiveTab} />
 
           <TabsContent
             value="schedule"
@@ -1964,49 +1950,18 @@ export default function Dashboard() {
               <>
                 <div className="sticky top-0 z-10 pt-0 pb-2 mb-2 bg-background/90 dark:bg-background/85 backdrop-blur-md border-b border-border/40">
                   <div className="flex items-center gap-2">
-                    <div
-                      className="relative flex-1 grid grid-cols-2 p-1 gap-1 h-10 min-h-10 rounded-2xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-3xl shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] dark:shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]"
-                      role="group"
-                      aria-label="Choose attendance source"
-                    >
-                      <div
-                        className="absolute top-1 bottom-1 left-0.5 rounded-3xl bg-white/80 dark:bg-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.3)] backdrop-blur-xl border border-white/20 transition-all duration-300 ease-spring pointer-events-none"
-                        style={{
-                          width: "calc((100% - 4px) / 2)",
-                          transform: `translateX(${subjectsAttendanceView === "total" ? "0%" : "100%"})`,
-                        }}
-                      />
-                      <button
-                        type="button"
-                        onClick={() => setSubjectsAttendanceView("total")}
-                        className={cn(
-                          "relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 px-1",
-                          subjectsAttendanceView === "total"
-                            ? "text-foreground"
-                            : "text-muted-foreground/70 hover:text-foreground"
-                        )}
-                      >
-                        My tracking
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setSubjectsAttendanceView("official")}
-                        className={cn(
-                          "relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 flex items-center justify-center gap-1 px-1",
-                          subjectsAttendanceView === "official"
-                            ? "text-foreground"
-                            : "text-muted-foreground/70 hover:text-foreground"
-                        )}
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5 shrink-0 opacity-90" aria-hidden />
-                        Institute
-                      </button>
-                    </div>
+                    <GlassSegmentedControl
+                      label="Attendance source"
+                      segments={ATTENDANCE_SOURCES}
+                      value={subjectsAttendanceView}
+                      onChange={setSubjectsAttendanceView}
+                      className="min-w-0 flex-1"
+                    />
                     <Popover>
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          className="h-10 w-10 shrink-0 rounded-2xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-3xl flex items-center justify-center text-muted-foreground hover:text-foreground transition-colors shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] dark:shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]"
+                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-muted-foreground transition-colors hover:text-foreground"
                           aria-label="How subject attendance is calculated"
                         >
                           <Info className="w-4 h-4" />

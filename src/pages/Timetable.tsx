@@ -38,15 +38,21 @@ import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { useAttendance } from "@/contexts/AttendanceContext";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Tabs, TabsContent } from "@/components/ui/tabs";
+import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { useAuth } from "@/contexts/AuthContext";
 
-// Swipe navigation hook for days
+const TIMETABLE_TABS: GlassSegment<"lecture" | "lab-tutorial">[] = [
+  { value: "lecture", label: "Lecture" },
+  { value: "lab-tutorial", label: "Lab & Tut" },
+];
+
 /** Where a course's lectures usually are: the student's own room for it, else the institute default. */
 function courseRoom(subject?: { classroomLocation?: string | null; lecturePlace?: string | null } | null): string {
   return (subject?.classroomLocation || subject?.lecturePlace || "").trim().toUpperCase();
 }
 
+// Swipe navigation hook for days
 function useSwipeDayNavigation(activeDay: number, setActiveDay: (day: number) => void, totalDays: number) {
   const touchStartX = useRef<number | null>(null);
   const touchEndX = useRef<number | null>(null);
@@ -1198,29 +1204,9 @@ export default function Timetable() {
           <Loader2 className="w-5 h-5 animate-spin text-muted-foreground" />
         </div>
       ) : (
-        <div className="flex-1 flex flex-col overflow-hidden">
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "lecture" | "lab-tutorial")} className="flex-1 flex flex-col overflow-hidden">
-            <TabsList className="relative grid w-full grid-cols-2 p-1 gap-1 h-11 mb-3 flex-shrink-0 rounded-2xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-3xl shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] dark:shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]">
-              <div
-                className="absolute top-1 bottom-1 left-0.5 rounded-3xl bg-white/80 dark:bg-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.3)] backdrop-blur-xl border border-white/20 transition-all duration-300 ease-spring"
-                style={{
-                  width: "calc((100% - 4px) / 2)",
-                  transform: `translateX(${activeTab === "lecture" ? "0%" : "100%"})`
-                }}
-              />
-              <TabsTrigger
-                value="lecture"
-                className="relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 bg-transparent data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground/70 outline-none hover:text-foreground px-1"
-              >
-                Lecture
-              </TabsTrigger>
-              <TabsTrigger
-                value="lab-tutorial"
-                className="relative z-10 rounded-3xl text-xs font-bold transition-colors duration-200 bg-transparent data-[state=active]:text-foreground data-[state=inactive]:text-muted-foreground/70 outline-none hover:text-foreground px-1"
-              >
-                Lab & Tut
-              </TabsTrigger>
-            </TabsList>
+        <div className="flex-1 flex flex-col min-h-0">
+          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as "lecture" | "lab-tutorial")} className="flex-1 flex flex-col min-h-0">
+            <GlassSegmentedControl label="Timetable" segments={TIMETABLE_TABS} value={activeTab} onChange={setActiveTab} className="mb-3" />
 
             <TabsContent value="lecture" className="flex-1 flex flex-col overflow-hidden mt-0">
               {/* Stats Row */}

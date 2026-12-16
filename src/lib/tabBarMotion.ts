@@ -1,5 +1,5 @@
 /**
- * How the bottom bar moves: touches and time go in, what to draw comes out.
+ * How the glass tab bars move: touches and time go in, what to draw comes out.
  * The springs and sizes are Apple's own tab bar as measured by Dimitry Kozlov in
  * https://github.com/Dm-code-prog/liquid-glass (MIT, Copyright (c) 2026 Dimitry Kozlov),
  * cut down here to tabs of one width.
@@ -49,6 +49,9 @@ function step(s: Moving, target: number, { response, damping }: Spring, dt: numb
 const clamp = (v: number, low: number, high: number) => Math.min(high, Math.max(low, v));
 const at = (value: number): Moving => ({ value, velocity: 0 });
 
+/** The bar's resting pill height, and how far its lens grows past the pill. */
+export type BarSize = { pill: number; lift: number };
+
 export type Frame = {
   /** Middle of the lens along the bar, and its size next to the resting pill's. */
   x: number;
@@ -63,7 +66,12 @@ export class TabBarMotion {
   readonly tabWidth: number;
   private s;
 
-  constructor(readonly width: number, readonly count: number, chosen: number) {
+  constructor(
+    readonly width: number,
+    readonly count: number,
+    chosen: number,
+    readonly size: BarSize = { pill: PILL_HEIGHT, lift: LENS_LIFT },
+  ) {
     this.tabWidth = (width - 2 * BAR_INSET) / count;
     const x = this.middle(Math.max(0, chosen));
     this.s = {
@@ -194,12 +202,13 @@ export class TabBarMotion {
 
   frame(): Frame {
     const s = this.s;
+    const { pill, lift } = this.size;
     const up = clamp(s.lift.value, 0, 1.2);
     const stretch = clamp(s.jelly.value, -0.3, 0.3);
     return {
       x: s.x.value,
-      halfWidth: (this.tabWidth / 2 + LENS_LIFT * up) * (1 + stretch),
-      halfHeight: (PILL_HEIGHT / 2 + LENS_LIFT * up) * (1 - 0.5 * stretch),
+      halfWidth: (this.tabWidth / 2 + lift * up) * (1 + stretch),
+      halfHeight: (pill / 2 + lift * up) * (1 - 0.5 * stretch),
       glass: clamp(s.optic.value, 0, 1),
       fill: clamp(s.fill.value, 0, 1),
     };

@@ -28,6 +28,7 @@ import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { PdfViewer } from "@/components/placements/PdfViewer";
+import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
 import { cn } from "@/lib/utils";
 import {
@@ -490,11 +491,11 @@ function CompanyView({ id }: { id: string }) {
   const c = company;
   const files = c.drives.flatMap((d) => (d.jdFiles ?? []).map((f) => ({ ...f, drive: d.title, eventId: d.eventId })));
   const selected = [...c.selections.filter((x) => x.kind === "PPO"), ...c.selections.filter((x) => x.kind !== "PPO")];
-  const tabs: { key: Tab; label: string; count?: number }[] = [
-    { key: "selected", label: "Selected", count: selected.length },
-    { key: "roles", label: "Roles" },
-    ...(experiences.length ? [{ key: "interviews" as Tab, label: "Interviews", count: experiences.length }] : []),
-    ...(files.length ? [{ key: "files" as Tab, label: "JD files", count: files.length }] : []),
+  const tabs: GlassSegment<Tab>[] = [
+    { value: "selected", label: "Selected", count: selected.length || undefined },
+    { value: "roles", label: "Roles" },
+    ...(experiences.length ? [{ value: "interviews" as Tab, label: "Interviews", count: experiences.length }] : []),
+    ...(files.length ? [{ value: "files" as Tab, label: "JD files", count: files.length }] : []),
   ];
 
   return (
@@ -538,25 +539,15 @@ function CompanyView({ id }: { id: string }) {
         )}
       </section>
 
-      <div className="flex gap-1 rounded-2xl border border-white/[0.08] bg-white/[0.035] p-1">
-        {tabs.map((t) => (
-          <button
-            key={t.key}
-            type="button"
-            onClick={() => {
-              setTab(t.key);
-              trackPlacements("tab", { companyId: c.id, company: c.name, tab: t.key });
-            }}
-            className={cn(
-              "flex h-9 flex-1 items-center justify-center gap-1.5 rounded-xl text-[13px] font-semibold transition-colors",
-              tab === t.key ? "bg-white/[0.1] text-white" : "text-white/45",
-            )}
-          >
-            {t.label}
-            {t.count != null && t.count > 0 && <span className={cn("rounded-full px-1.5 text-[10.5px] tabular-nums", tab === t.key ? "bg-white/15" : "bg-white/[0.06]")}>{t.count}</span>}
-          </button>
-        ))}
-      </div>
+      <GlassSegmentedControl
+        label={c.name}
+        segments={tabs}
+        value={tab}
+        onChange={(key) => {
+          setTab(key);
+          trackPlacements("tab", { companyId: c.id, company: c.name, tab: key });
+        }}
+      />
 
       {tab === "roles" && (
         <div className="space-y-5">

@@ -13,6 +13,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { card, EmptyNote, label, ListSkeleton, PageHeader } from "@/components/placements/PlacementPieces";
+import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { RatingBadge, reviewCountText } from "@/components/courses/CoursePieces";
 import { trackAppEvent } from "@/contexts/AuthContext";
 import {
@@ -73,10 +74,10 @@ function CourseHub() {
   // Those still to rate come first among the student's own
   if (filter === "mine") rows.sort((a, b) => Number(a.myRating != null) - Number(b.myRating != null));
 
-  const filters: { id: Filter; name: string; count: number }[] = [
-    { id: "all", name: "All", count: courses.length },
-    { id: "reviewed", name: "Reviewed", count: courses.filter((c) => c.reviewCount > 0).length },
-    ...(mine.length > 0 ? [{ id: "mine" as const, name: "My courses", count: mine.length }] : []),
+  const filters: GlassSegment<Filter>[] = [
+    { value: "all", label: "All", count: courses.length },
+    { value: "reviewed", label: "Reviewed", count: courses.filter((c) => c.reviewCount > 0).length },
+    ...(mine.length > 0 ? [{ value: "mine" as const, label: "My courses", count: mine.length }] : []),
   ];
 
   return (
@@ -123,23 +124,7 @@ function CourseHub() {
               </button>
             )}
           </div>
-          <div className="flex gap-1.5">
-            {filters.map((f) => (
-              <button
-                key={f.id}
-                type="button"
-                aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
-                className={cn(
-                  "shrink-0 rounded-full border px-3 py-1.5 text-[12px] font-medium transition-colors",
-                  filter === f.id ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/60",
-                )}
-              >
-                {f.name}
-                <span className="ml-1.5 tabular-nums opacity-50">{f.count}</span>
-              </button>
-            ))}
-          </div>
+          <GlassSegmentedControl label="Courses to show" segments={filters} value={filter} onChange={setFilter} />
           {rows.length > 0 ? (
             <div className={cn(card, "divide-y divide-white/[0.05]")}>
               {rows.map((c) => (

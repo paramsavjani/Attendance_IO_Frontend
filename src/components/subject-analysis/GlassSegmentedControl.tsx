@@ -1,64 +1,70 @@
+import type { KeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
+import { GlassTrack } from "@/components/layout/GlassTrack";
 import { cn } from "@/lib/utils";
 
 export interface GlassSegment<T extends string> {
   value: T;
   label: string;
   icon?: LucideIcon;
+  /** A small number after the label. */
+  count?: number;
 }
 
 interface Props<T extends string> {
   segments: GlassSegment<T>[];
   value: T;
-  onChange: (value: T) => void;
+  onChange: (value: NoInfer<T>) => void;
+  /** What the tabs choose between, for screen readers. */
+  label: string;
   className?: string;
 }
 
-/** Liquid-glass segmented control with a sliding indicator, matching the Dashboard/Analytics tabs. */
-export function GlassSegmentedControl<T extends string>({
-  segments,
-  value,
-  onChange,
-  className,
-}: Props<T>) {
-  const count = segments.length;
-  const index = Math.max(0, segments.findIndex((s) => s.value === value));
-  // Container has p-1 (4px) and gap-1 (4px) between segments.
-  const width = `calc((100% - 8px - ${(count - 1) * 4}px) / ${count})`;
-  const left = `calc(4px + ${index} * (${width} + 4px))`;
+const SIZE = { pill: 36, lift: 6 };
+
+/** The tabs at the top of a page: the bottom bar's glass, in one line. */
+export function GlassSegmentedControl<T extends string>({ segments, value, onChange, label, className }: Props<T>) {
+  const selected = segments.findIndex((s) => s.value === value);
+
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const by = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
+    const next = segments[selected + by];
+    if (!by || !next) return;
+    e.preventDefault();
+    onChange(next.value);
+    e.currentTarget.querySelectorAll<HTMLElement>("[role=tab]")[selected + by]?.focus();
+  };
 
   return (
-    <div
+    <GlassTrack
+      count={segments.length}
+      selected={selected}
+      size={SIZE}
+      onSelect={(index) => onChange(segments[index].value)}
       role="tablist"
-      className={cn(
-        "relative flex p-1 gap-1 rounded-2xl border border-white/20 dark:border-white/10 bg-white/20 dark:bg-black/20 backdrop-blur-3xl shadow-[inset_0_0_20px_rgba(255,255,255,0.05)] dark:shadow-[inset_0_0_20px_rgba(0,0,0,0.2)]",
-        className
-      )}
+      aria-label={label}
+      onKeyDown={onKeyDown}
+      className={cn("is-segments", className)}
     >
-      <div
-        aria-hidden
-        className="absolute top-1 bottom-1 rounded-xl bg-white/80 dark:bg-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.3)] backdrop-blur-xl border border-white/20 transition-all duration-300 ease-spring pointer-events-none"
-        style={{ width, left }}
-      />
-      {segments.map((segment) => {
-        const active = segment.value === value;
-        const Icon = segment.icon;
-        return (
+      {(lit, click) =>
+        segments.map(({ value: id, label: name, icon: Icon, count }, index) => (
           <button
-            key={segment.value}
+            key={id}
+            type="button"
             role="tab"
-            aria-selected={active}
-            onClick={() => onChange(segment.value)}
-            className={cn(
-              "relative z-10 flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-xl text-xs font-medium transition-colors duration-200",
-              active ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-            )}
+            aria-selected={selected === index}
+            data-lit={lit === index || undefined}
+            onClick={() => click(index)}
+            className="tab-item"
           >
-            {Icon && <Icon className="w-3.5 h-3.5" />}
-            {segment.label}
+            <span className="flex items-center gap-1.5 whitespace-nowrap text-xs font-bold">
+              {Icon && <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />}
+              {name}
+              {count != null && <span className="font-medium tabular-nums opacity-60">{count}</span>}
+            </span>
           </button>
-        );
-      })}
-    </div>
+        ))
+      }
+    </GlassTrack>
   );
 }
