@@ -89,6 +89,8 @@ export function AppLayout({ children }: AppLayoutProps) {
       {/* Assistant launcher — independent of the nav, sits above it on the right */}
       <AssistantFab />
 
+      <div aria-hidden className="tab-bar-fade" />
+
       {/* Floating pill bottom navigation */}
       <nav
         className="fixed bottom-3 left-1/2 z-40 -translate-x-1/2 safe-area-bottom"

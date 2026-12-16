@@ -183,8 +183,8 @@ html.sunrise-active .gemini-border::before {
     0 1px 0 hsl(0 0% 100% / 0.1) inset;
 }
 
-/* The bottom bar (GlassTabBar). The lit rims are drawn here; the bending of what is behind comes
-   from Lens, which adds .is-lens where the browser can do it. Moving parts are driven by script. */
+/* The bottom bar (GlassTabBar). One even hairline all round, like the iPhone's; the bending of
+   what is behind comes from Lens, which adds .is-lens where the browser can do it. Moving parts are driven by script. */
 .tab-bar {
   position: relative;
   display: flex;
@@ -198,43 +198,22 @@ html.sunrise-active .gemini-border::before {
   -webkit-tap-highlight-color: transparent;
 }
 .nav-glass {
-  background: linear-gradient(180deg, hsl(0 0% 14% / 0.86), hsl(0 0% 8% / 0.9));
+  background: hsl(0 0% 11% / 0.88);
   backdrop-filter: blur(20px) saturate(180%);
   -webkit-backdrop-filter: blur(20px) saturate(180%);
   box-shadow:
-    0 10px 30px hsl(0 0% 0% / 0.45),
-    0 2px 6px hsl(0 0% 0% / 0.3),
-    inset 0 0 14px hsl(0 0% 100% / 0.06);
+    0 8px 28px hsl(0 0% 0% / 0.4),
+    inset 0 0 0 1px hsl(0 0% 100% / 0.15),
+    inset 0 0 12px hsl(0 0% 100% / 0.05);
 }
 .nav-glass.is-lens {
-  background: linear-gradient(180deg, hsl(0 0% 15% / 0.52), hsl(0 0% 7% / 0.6));
+  background: hsl(0 0% 11% / 0.58);
   backdrop-filter: var(--lens) saturate(160%);
 }
 html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 9% / 0.88);
   backdrop-filter: none;
 }
-/* Light catches the top-left and, through the glass, the bottom-right */
-.nav-glass::before,
-.tab-drop::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1px;
-  background: linear-gradient(
-    160deg,
-    hsl(0 0% 100% / 0.55),
-    hsl(0 0% 100% / 0.1) 30%,
-    hsl(0 0% 100% / 0.05) 65%,
-    hsl(0 0% 100% / 0.38)
-  );
-  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-}
-
 .tab-pill,
 .tab-drop {
   position: absolute;
@@ -244,7 +223,7 @@ html.sunrise-active .nav-glass.is-lens {
 }
 .tab-pill {
   width: var(--tab);
-  background: hsl(0 0% 100% / 0.11);
+  background: hsl(0 0% 100% / 0.12);
 }
 .tab-bar[data-none] .tab-pill {
   visibility: hidden;
@@ -254,9 +233,8 @@ html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 100% / 0.07);
   box-shadow:
     0 6px 20px hsl(0 0% 0% / 0.35),
-    inset 1px 1.5px 2px hsl(0 0% 100% / 0.35),
-    inset -1px -1.5px 2px hsl(0 0% 100% / 0.16),
-    inset 0 0 12px hsl(0 0% 100% / 0.07);
+    inset 0 0 0 1px hsl(0 0% 100% / 0.26),
+    inset 0 0 10px hsl(0 0% 100% / 0.12);
 }
 .tab-drop.is-lens {
   backdrop-filter: var(--lens) saturate(140%) brightness(1.12);
@@ -270,13 +248,33 @@ html.sunrise-active .nav-glass.is-lens {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 5px;
+  gap: 4px;
   border-radius: 999px;
-  color: hsl(0 0% 100% / 0.82);
+  color: hsl(0 0% 100% / 0.94);
   transition: color 0.16s;
 }
 .tab-item[data-lit] {
   color: hsl(234 100% 78%);
+}
+/* The selected tab's icon is solid, as on the iPhone; search and the bars are only lines */
+.tab-item[data-lit] :is(.lucide-layout-dashboard, .lucide-calendar-days) rect,
+.tab-item[data-lit] .lucide-user * {
+  fill: currentColor;
+}
+.tab-item[data-lit] .lucide-calendar-days rect ~ path {
+  stroke: hsl(0 0% 12%);
+}
+/* Rows dim as they slide under the bar, so its labels stay readable */
+.tab-bar-fade {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, hsl(var(--background) / 0.88) 20%, transparent);
+  pointer-events: none;
+}
+html.sunrise-active .tab-bar-fade {
+  display: none;
 }
 .tab-item:focus-visible {
   outline: 2px solid hsl(var(--ring));

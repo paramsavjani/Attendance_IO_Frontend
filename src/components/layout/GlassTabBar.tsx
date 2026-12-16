@@ -210,7 +210,7 @@ export function GlassTabBar({
           className="tab-item"
         >
           <span className="relative">
-            <tab.icon className="h-[21px] w-[21px]" strokeWidth={lit === index ? 2.3 : 1.9} />
+            <tab.icon className="h-[23px] w-[23px]" strokeWidth={lit === index ? 2.4 : 1.8} />
             {badge === tab.path && (
               <span
                 aria-hidden
@@ -218,7 +218,7 @@ export function GlassTabBar({
               />
             )}
           </span>
-          <span className="text-[10px] font-semibold leading-none">{tab.label}</span>
+          <span className="text-[10px] font-medium leading-none">{tab.label}</span>
         </button>
       ))}
       <span
@@ -233,7 +233,7 @@ export function GlassTabBar({
       />
       {/* After the elements they work on, so those are there to measure */}
       <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.6} fringe={0.1} />
-      <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.45} fringe={0.07} />
+      <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.45} fringe={0.03} />
     </div>
   );
 }
