@@ -218,7 +218,7 @@ export function GlassTabBar({
               />
             )}
           </span>
-          <span className="text-[10px] font-medium leading-none">{tab.label}</span>
+          <span className="text-[10px] font-semibold leading-none">{tab.label}</span>
         </button>
       ))}
       <span
