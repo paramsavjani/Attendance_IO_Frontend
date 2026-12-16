@@ -65,7 +65,7 @@ import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
-import { PollsHomeEntry } from "@/components/polls/PollsHomeEntry";
+import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
 import { WidgetLaunchPopup } from "@/components/widgets/WidgetLaunchPopup";
 import { maybeAskForReview } from "@/lib/in-app-review";
@@ -1473,9 +1473,7 @@ export default function Dashboard() {
               </div>
             </div>
 
-            <PollsHomeEntry
-              polls={polls}
-              onOpenSheet={openPollsSheet}
+            <HomeShortcuts
               onPlanLeave={() => setLeavePlannerOpen(true)}
               showPlacements={Boolean(student) && !student?.isDemo}
             />

@@ -1,18 +1,13 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { PollFeedController } from "@/hooks/usePollFeed";
 import { LeaveIcon } from "@/components/leave/LeaveIcon";
 import { PlacementsIcon } from "@/components/placements/PlacementsIcon";
 import { CourseReviewsIcon } from "@/components/courses/CourseReviewsIcon";
 import { reviewCountText } from "@/components/courses/CoursePieces";
 import { fetchCourses } from "@/lib/courses";
 import { fetchPlacements } from "@/lib/placements";
-import { PollsIcon } from "./PollsIcon";
-import type { PollsSheetView } from "./PollsSheet";
 
-interface PollsHomeEntryProps {
-  polls: PollFeedController;
-  onOpenSheet: (view: PollsSheetView) => void;
+interface HomeShortcutsProps {
   onPlanLeave: () => void;
   /** DAU students get placements and course reviews; the demo login gets the leave planner. */
   showPlacements?: boolean;
@@ -23,11 +18,10 @@ const tile =
 
 /**
  * The shortcuts on the home screen: this season's placements on the left, course reviews on the
- * right, and class polls below them (a poll waiting for your vote shows up here). The demo login has
- * neither of the first two and gets polls beside the leave planner; everyone else still has the
- * planner above the subject list.
+ * right. The demo login has neither and gets the leave planner; everyone else still has the planner
+ * above the subject list.
  */
-export function PollsHomeEntry({ polls, onOpenSheet, onPlanLeave, showPlacements = false }: PollsHomeEntryProps) {
+export function HomeShortcuts({ onPlanLeave, showPlacements = false }: HomeShortcutsProps) {
   const navigate = useNavigate();
   const [placementsDetail, setPlacementsDetail] = useState("This season");
   const [reviewsDetail, setReviewsDetail] = useState("From students");
@@ -52,34 +46,9 @@ export function PollsHomeEntry({ polls, onOpenSheet, onPlanLeave, showPlacements
     };
   }, [showPlacements]);
 
-  const { openPolls, isLoading } = polls;
-  const waiting = openPolls.filter((p) => !p.isMine && p.myOptionIds.length === 0).length;
-  const openCount = openPolls.length;
-
-  const pollsDetail = isLoading
-    ? "Loading…"
-    : waiting > 0
-      ? `${waiting} to vote on`
-      : openCount > 0
-        ? `${openCount} open`
-        : "Ask your class";
-
-  const pollsTile = (
-    <button type="button" onClick={() => onOpenSheet("list")} className={tile} aria-label={`Class polls, ${pollsDetail}`}>
-      <PollsIcon className="h-8 w-8" />
-      <span className="min-w-0">
-        <span className="block truncate text-xs font-semibold">Class polls</span>
-        <span className={waiting > 0 ? "block truncate text-[10.5px] font-medium text-rose-400" : "block truncate text-[10.5px] text-muted-foreground"}>
-          {pollsDetail}
-        </span>
-      </span>
-    </button>
-  );
-
   if (!showPlacements) {
     return (
-      <div className="grid grid-cols-2 gap-2">
-        {pollsTile}
+      <div className="grid gap-2">
         <button type="button" onClick={onPlanLeave} className={tile}>
           <LeaveIcon className="h-8 w-8" />
           <span className="min-w-0">
@@ -92,7 +61,7 @@ export function PollsHomeEntry({ polls, onOpenSheet, onPlanLeave, showPlacements
   }
 
   return (
-    <div className="grid grid-cols-2 gap-2 [&>:last-child]:col-span-2">
+    <div className="grid grid-cols-2 gap-2">
       <button type="button" onClick={() => navigate("/placements", { state: { from: "home" } })} className={tile} aria-label={`Placements, ${placementsDetail}`}>
         <PlacementsIcon className="h-8 w-8" />
         <span className="min-w-0">
@@ -107,7 +76,6 @@ export function PollsHomeEntry({ polls, onOpenSheet, onPlanLeave, showPlacements
           <span className="block truncate text-[10.5px] text-muted-foreground">{reviewsDetail}</span>
         </span>
       </button>
-      {pollsTile}
     </div>
   );
 }
