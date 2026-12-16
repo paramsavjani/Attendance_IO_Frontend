@@ -11,13 +11,10 @@ export const BAR_INSET = 4;
 export const PILL_HEIGHT = 54;
 /** Lifted, the lens grows this much past the pill on every side. */
 export const LENS_LIFT = 8;
-const BAR_SWELL = 14;
 const OVERRUN = 6;
 const CAUGHT = 7.25;
 
 const SPRINGS = {
-  press: { response: 0.278, damping: 0.63 },
-  release: { response: 0.385, damping: 0.64 },
   lift: { response: 0.243, damping: 1 },
   sink: { response: 0.25, damping: 1 },
   fill: { response: 0.1, damping: 1 },
@@ -60,7 +57,6 @@ export type Frame = {
   /** 0 a flat pill, 1 a lens of glass. */
   glass: number;
   fill: number;
-  barScale: number;
 };
 
 export class TabBarMotion {
@@ -85,7 +81,6 @@ export class TabBarMotion {
       finger: x,
       target: x,
       x: at(x),
-      press: at(0),
       lift: at(0),
       optic: at(0),
       fill: at(1),
@@ -177,7 +172,6 @@ export class TabBarMotion {
       const pull = (Math.abs(s.x.velocity) - Math.abs(speed)) / h;
       const stretch = s.flying ? clamp(pull * 1.16e-5, -0.33, 0.33) : clamp(pull * 3.5e-5, -3, 3);
       step(s.jelly, s.glass ? stretch : 0, !s.glass ? SPRINGS.settle : s.flying ? SPRINGS.wobble : SPRINGS.jelly, h);
-      step(s.press, s.held ? 1 : 0, s.held ? SPRINGS.press : SPRINGS.release, h);
       step(s.lift, s.glass ? 1 : 0, s.glass ? SPRINGS.lift : SPRINGS.sink, h);
       step(s.optic, s.glass ? 1 : 0, s.glass ? SPRINGS.fill : SPRINGS.sink, h);
       step(s.fill, s.glass ? 0 : 1, s.glass ? SPRINGS.fill : SPRINGS.refill, h);
@@ -193,7 +187,6 @@ export class TabBarMotion {
       !s.glass &&
       rests(s.x, s.target, 0.1) &&
       rests(s.jelly, 0, 0.003) &&
-      rests(s.press, 0, 0.01) &&
       rests(s.lift, 0, 0.01) &&
       rests(s.optic, 0, 0.005)
     );
@@ -209,7 +202,6 @@ export class TabBarMotion {
       halfHeight: (PILL_HEIGHT / 2 + LENS_LIFT * up) * (1 - 0.5 * stretch),
       glass: clamp(s.optic.value, 0, 1),
       fill: clamp(s.fill.value, 0, 1),
-      barScale: 1 + (BAR_SWELL * s.press.value) / this.width,
     };
   }
 

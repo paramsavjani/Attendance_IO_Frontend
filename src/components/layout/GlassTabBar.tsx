@@ -49,7 +49,6 @@ export function GlassTabBar({
     const place = (halfWidth: number, halfHeight: number) =>
       `translateX(${f.x - halfWidth}px) scale(${f.halfWidth / halfWidth}, ${f.halfHeight / halfHeight})`;
     return [
-      [bar, { transform: `scale(${f.barScale})` }],
       [pill, { transform: place(m.tabWidth / 2, PILL_HEIGHT / 2), opacity: f.fill }],
       [drop, { transform: place(m.tabWidth / 2 + LENS_LIFT, PILL_HEIGHT / 2 + LENS_LIFT), opacity: f.glass }],
     ] as const;
@@ -93,7 +92,7 @@ export function GlassTabBar({
     draw();
     if (frames.length < 2 || lessMotion()) return;
     frames.push(looks(m.frame()));
-    const plays = [bar, pill, drop].map((el, i) =>
+    const plays = [pill, drop].map((el, i) =>
       el.current!.animate(
         frames.map((f) => f[i][1]),
         { duration: (frames.length - 1) * FRAME, easing: "linear" },
@@ -139,11 +138,7 @@ export function GlassTabBar({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selected]);
 
-  /** Where a touch is along the bar at rest: the bar swells about its middle. */
-  const along = (e: PointerEvent) => {
-    const box = bar.current!.getBoundingClientRect();
-    return e.clientX - (box.left + box.width / 2 - motion.current!.width / 2);
-  };
+  const along = (e: PointerEvent) => e.clientX - bar.current!.getBoundingClientRect().left;
 
   const onPointerDown = (e: PointerEvent) => {
     if (pointer.current !== null || e.button !== 0 || !motion.current) return;
