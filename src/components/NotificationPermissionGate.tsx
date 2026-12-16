@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Bell, AlertCircle } from "lucide-react";
 import { checkNotificationPermission, requestNotificationPermission } from "@/lib/notifications";
+import { debug } from "@/lib/log";
 
 export function NotificationPermissionGate({ children }: { children: React.ReactNode }) {
   // Start with blocked=true on native platforms to be safe (will be updated after check)
@@ -30,23 +31,23 @@ export function NotificationPermissionGate({ children }: { children: React.React
 
     try {
       const status = await checkNotificationPermission();
-      console.log('[NotificationGate] Permission status:', status);
+      debug('[NotificationGate] Permission status:', status);
       setPermissionStatus(status);
       
       // Only allow through if permission is explicitly granted
       // Block for 'denied', 'prompt', or null (unknown)
       if (status === 'granted') {
-        console.log('[NotificationGate] Permission granted, allowing access');
+        debug('[NotificationGate] Permission granted, allowing access');
         setIsBlocked(false);
       } else {
         // Block for denied, prompt, or any other state (including null)
-        console.log('[NotificationGate] Permission not granted, blocking access. Status:', status);
+        debug('[NotificationGate] Permission not granted, blocking access. Status:', status);
         setIsBlocked(true);
       }
     } catch (error) {
       console.error('[NotificationGate] Error checking permission:', error);
       // On error, block to be safe (we can't verify permission is granted)
-      console.log('[NotificationGate] Error checking permission, blocking to be safe');
+      debug('[NotificationGate] Error checking permission, blocking to be safe');
       setIsBlocked(true);
       setPermissionStatus(null);
     } finally {
@@ -68,7 +69,7 @@ export function NotificationPermissionGate({ children }: { children: React.React
           listener = await App.addListener('appStateChange', (state) => {
             if (state.isActive) {
               // App came to foreground, re-check permission
-              console.log('[NotificationGate] App came to foreground, re-checking permission');
+              debug('[NotificationGate] App came to foreground, re-checking permission');
               checkPermissionStatus();
             }
           });
@@ -96,16 +97,16 @@ export function NotificationPermissionGate({ children }: { children: React.React
       
       // Re-check permission status after requesting
       const newStatus = await checkNotificationPermission();
-      console.log('[NotificationGate] After request, permission status:', newStatus);
+      debug('[NotificationGate] After request, permission status:', newStatus);
       setPermissionStatus(newStatus);
       
       if (token || newStatus === 'granted') {
         // Permission granted successfully
-        console.log('[NotificationGate] Permission granted after request, allowing access');
+        debug('[NotificationGate] Permission granted after request, allowing access');
         setIsBlocked(false);
       } else {
         // Permission was denied or still not granted - keep blocking
-        console.log('[NotificationGate] Permission not granted after request, keeping blocked. Status:', newStatus);
+        debug('[NotificationGate] Permission not granted after request, keeping blocked. Status:', newStatus);
         setIsBlocked(true);
         setError("Notification permission was denied. Please enable it in your device settings to continue.");
       }
