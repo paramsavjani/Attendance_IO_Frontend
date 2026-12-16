@@ -223,11 +223,11 @@ html.sunrise-active .nav-glass.is-lens {
 }
 .tab-pill {
   width: var(--tab);
-  /* A bead of glass in the tab's own colour: deeper in the middle, the same thin edge all round */
-  background: radial-gradient(closest-side, hsl(234 95% 72% / 0.26), hsl(234 60% 78% / 0.13));
+  /* A bead of near-neutral glass with a hint of the tab's colour, the same thin edge all round */
+  background: radial-gradient(closest-side, hsl(234 45% 80% / 0.16), hsl(234 18% 88% / 0.11));
   box-shadow:
-    inset 0 0 0 1px hsl(234 100% 88% / 0.2),
-    inset 0 0 10px hsl(234 100% 85% / 0.14),
+    inset 0 0 0 1px hsl(234 30% 94% / 0.17),
+    inset 0 0 10px hsl(234 30% 92% / 0.08),
     0 2px 8px hsl(0 0% 0% / 0.25);
 }
 .tab-bar[data-none] .tab-pill {
