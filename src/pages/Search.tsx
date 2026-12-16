@@ -11,6 +11,7 @@ import { trackAppEvent } from "@/contexts/AuthContext";
 import { SubjectCard } from "@/components/attendance/SubjectCard";
 import { AttendanceComparison } from "@/components/attendance/FinalAttendance";
 import { SearchPlacementCards } from "@/components/placements/SearchPlacementCards";
+import { CourseReviewsEntry } from "@/components/courses/CoursePieces";
 import { companyLogo } from "@/lib/companyLogos";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -919,6 +920,7 @@ export default function Search() {
       {query.length === 0 && !historyVisible && !showAllHistory && (
         <div className="space-y-4">
           {!me?.isDemo && <SearchPlacementCards />}
+          <CourseReviewsEntry />
           <div className="text-center py-10 text-muted-foreground">
             <SearchIcon className="w-10 h-10 mx-auto mb-3 opacity-50" />
             <p className="text-sm">Search for any student</p>

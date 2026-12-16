@@ -10,6 +10,7 @@ import {
   Calendar,
   X,
 } from "lucide-react";
+import { SubjectCourseReviews } from "@/components/courses/CoursePieces";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
@@ -271,6 +272,8 @@ export default function SubjectAnalysisDetail() {
           </p>
         )}
       </div>
+
+      <SubjectCourseReviews subjectCode={data.subjectCode} />
 
       {data.stats && (
         <SubjectDistributionInsights

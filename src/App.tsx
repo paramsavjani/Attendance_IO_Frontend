@@ -23,6 +23,7 @@ import Placements from "./pages/Placements";
 import PlacementExperiences from "./pages/PlacementExperiences";
 import ShareExperience from "./pages/ShareExperience";
 import SubjectAnalysisDetail from "./pages/SubjectAnalysisDetail";
+import Courses from "./pages/Courses";
 import SubjectOnboarding from "./pages/SubjectOnboarding";
 import Intro from "./pages/Intro";
 import NotFound from "./pages/NotFound";
@@ -557,6 +558,22 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <Placements />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/courses"
+            element={
+              <ProtectedRoute>
+                <Courses />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/courses/:code"
+            element={
+              <ProtectedRoute>
+                <Courses />
               </ProtectedRoute>
             }
           />
