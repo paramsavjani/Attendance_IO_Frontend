@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 import { courseCodeOf, fetchCourse, fetchCourses, type CourseDetail, type CourseList } from "@/lib/courses";
 import { CourseReviewsIcon } from "./CourseReviewsIcon";
 
-const ratingTone = (r: number) =>
+export const ratingTone = (r: number) =>
   r >= 7.5 ? "bg-emerald-400/10 text-emerald-300" : r >= 5 ? "bg-amber-400/10 text-amber-200" : "bg-rose-400/10 text-rose-300";
 
 /** A rating out of 10 on its colour, or a dash when nobody has rated yet. */

@@ -19,7 +19,16 @@ export interface CourseList {
   totalReviews: number;
 }
 
-export interface CourseReview {
+/** The questions answered with one tap. The answers are stored as 1, 2 and 3, in this order. */
+export const QUICK_QUESTIONS = [
+  { key: "teaching", label: "Teaching", answers: ["Weak", "Okay", "Great"] },
+  { key: "grading", label: "Grading", answers: ["Strict", "Fair", "Lenient"] },
+  { key: "workload", label: "Workload", answers: ["Light", "Medium", "Heavy"] },
+] as const;
+
+export type QuickAnswers = Partial<Record<(typeof QUICK_QUESTIONS)[number]["key"], number | null>>;
+
+export interface CourseReview extends QuickAnswers {
   id: number;
   rating: number;
   notes: string | null;
@@ -65,11 +74,11 @@ export const fetchCourses = () => request<CourseList>("");
 
 export const fetchCourse = (code: string) => request<CourseDetail>(`/${encodeURIComponent(code)}`);
 
-export const saveCourseReview = (code: string, rating: number, notes: string) =>
+export const saveCourseReview = (code: string, review: { rating: number; notes: string } & QuickAnswers) =>
   request<CourseDetail>(`/${encodeURIComponent(code)}/review`, {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ rating, notes }),
+    body: JSON.stringify(review),
   });
 
 export const deleteCourseReview = (code: string) => request<CourseDetail>(`/${encodeURIComponent(code)}/review`, { method: "DELETE" });

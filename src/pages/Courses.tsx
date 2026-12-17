@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
-import { EyeOff, Flag, Loader2, Pencil, Search as SearchIcon, Trash2, X } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { ChevronRight, Flag, Pencil, Search as SearchIcon, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   AlertDialog,
@@ -15,29 +15,33 @@ import {
 import { card, EmptyNote, label, ListSkeleton, PageHeader } from "@/components/placements/PlacementPieces";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { RatingBadge, reviewCountText } from "@/components/courses/CoursePieces";
+import { ReviewForm } from "@/components/courses/ReviewForm";
 import { trackAppEvent } from "@/contexts/AuthContext";
 import {
   deleteCourseReview,
   fetchCourse,
   fetchCourses,
-  MAX_NOTES,
+  QUICK_QUESTIONS,
   reportCourseReview,
-  saveCourseReview,
   type CourseDetail,
   type CourseList,
   type CourseReview,
   type CourseSummary,
 } from "@/lib/courses";
+import { writeReviewDraft } from "@/lib/reviewDrafts";
 import { cn } from "@/lib/utils";
 
 /*
- * Anonymous course reviews by students who took the course: a 1-10 rating and notes. /courses lists every course,
- * /courses/:code shows one and lets a student who took it write theirs.
+ * Anonymous course reviews by students who took the course: a 1-10 rating, quick answers and notes. /courses lists
+ * every course, /courses/:code shows one and lets a student who took it write theirs.
  */
 export default function Courses() {
   const { code } = useParams();
   return code ? <CoursePage key={code} code={code} /> : <CourseHub />;
 }
+
+/** Rating one course after another: the codes still to rate, and which one is open. Travels in the history state. */
+type RatingRun = { codes: string[]; at: number };
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something went wrong. Please try again.");
 
@@ -65,7 +69,7 @@ function CourseHub() {
 
   const courses = useMemo(() => data?.courses ?? [], [data]);
   const mine = courses.filter((c) => c.access !== "NOT_TAKEN");
-  const toRate = mine.filter((c) => c.access === "OPEN" && c.myRating == null).length;
+  const toRate = mine.filter((c) => c.access === "OPEN" && c.myRating == null).map((c) => c.code);
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
   const rows = (filter === "mine" ? mine : filter === "reviewed" ? courses.filter((c) => c.reviewCount > 0) : courses).filter((c) => {
     const hay = `${c.code} ${c.name}`.toLowerCase();
@@ -73,6 +77,10 @@ function CourseHub() {
   });
   // Those still to rate come first among the student's own
   if (filter === "mine") rows.sort((a, b) => Number(a.myRating != null) - Number(b.myRating != null));
+
+  const open = (code: string, run?: RatingRun) => navigate(`/courses/${encodeURIComponent(code)}`, { state: { run } });
+  /** Starts with the given course and goes on to the others. */
+  const rate = (first: string) => open(first, { codes: [first, ...toRate.filter((code) => code !== first)], at: 0 });
 
   const filters: GlassSegment<Filter>[] = [
     { value: "all", label: "All", count: courses.length },
@@ -91,22 +99,20 @@ function CourseHub() {
       {!data && !error && <ListSkeleton />}
       {data && (
         <>
-          {toRate > 0 && filter !== "mine" && (
+          {toRate.length > 0 && (
             <button
               type="button"
-              onClick={() => {
-                setQuery("");
-                setFilter("mine");
-              }}
+              onClick={() => rate(toRate[0])}
               className="flex items-center gap-3 rounded-2xl border border-amber-300/15 bg-amber-300/[0.06] px-3.5 py-3 text-left active:bg-amber-300/[0.1]"
             >
               <Pencil className="h-4 w-4 shrink-0 text-amber-200" />
-              <span className="text-[13px] leading-snug text-white/75">
+              <span className="min-w-0 flex-1 text-[13px] leading-snug text-white/75">
                 <span className="font-semibold text-white">
-                  Rate the {toRate} {toRate === 1 ? "course" : "courses"} you took.
+                  Rate the {toRate.length} {toRate.length === 1 ? "course" : "courses"} you took.
                 </span>{" "}
-                It helps juniors choose.
+                A few taps each, and it helps juniors choose.
               </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-white/35" />
             </button>
           )}
           <div className="relative">
@@ -128,7 +134,7 @@ function CourseHub() {
           {rows.length > 0 ? (
             <div className={cn(card, "divide-y divide-white/[0.05]")}>
               {rows.map((c) => (
-                <CourseRow key={c.code} course={c} onOpen={() => navigate(`/courses/${encodeURIComponent(c.code)}`)} />
+                <CourseRow key={c.code} course={c} onOpen={() => open(c.code)} onRate={() => rate(c.code)} />
               ))}
             </div>
           ) : (
@@ -140,20 +146,23 @@ function CourseHub() {
   );
 }
 
-function CourseRow({ course: c, onOpen }: { course: CourseSummary; onOpen: () => void }) {
+function CourseRow({ course: c, onOpen, onRate }: { course: CourseSummary; onOpen: () => void; onRate: () => void }) {
   return (
-    <button type="button" onClick={onOpen} className="flex w-full items-center gap-3 px-3.5 py-3 text-left active:bg-white/[0.04]">
-      <RatingBadge rating={c.averageRating} />
-      <span className="min-w-0 flex-1">
-        <span className="line-clamp-2 text-[13.5px] font-medium leading-tight">{c.name}</span>
-        <span className="mt-1 block truncate text-[11.5px] text-white/45">{[c.name !== c.code && c.code, reviewCountText(c.reviewCount)].filter(Boolean).join(" · ")}</span>
-      </span>
-      {c.myRating != null ? (
-        <span className="shrink-0 text-[11px] text-white/45">You: {c.myRating}</span>
-      ) : c.access === "OPEN" ? (
-        <span className="shrink-0 rounded-full bg-white/[0.08] px-2.5 py-1 text-[11px] font-semibold text-white/80">Rate</span>
-      ) : null}
-    </button>
+    <div className="flex items-center">
+      <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3 text-left active:bg-white/[0.04]">
+        <RatingBadge rating={c.averageRating} />
+        <span className="min-w-0 flex-1">
+          <span className="line-clamp-2 text-[13.5px] font-medium leading-tight">{c.name}</span>
+          <span className="mt-1 block truncate text-[11.5px] text-white/45">{[c.name !== c.code && c.code, reviewCountText(c.reviewCount)].filter(Boolean).join(" · ")}</span>
+        </span>
+        {c.myRating != null && <span className="shrink-0 text-[11px] text-white/45">You: {c.myRating}</span>}
+      </button>
+      {c.access === "OPEN" && c.myRating == null && (
+        <button type="button" onClick={onRate} aria-label={`Rate ${c.name}`} className="group shrink-0 self-stretch pl-1 pr-3.5">
+          <span className="block rounded-full bg-white/[0.08] px-3 py-1.5 text-[11.5px] font-semibold text-white/85 group-active:bg-white/[0.16]">Rate</span>
+        </button>
+      )}
+    </div>
   );
 }
 
@@ -161,9 +170,10 @@ function CourseRow({ course: c, onOpen }: { course: CourseSummary; onOpen: () =>
 
 function CoursePage({ code }: { code: string }) {
   const navigate = useNavigate();
+  const run = (useLocation().state as { run?: RatingRun } | null)?.run;
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(run != null);
   const [confirm, setConfirm] = useState<{ kind: "delete" } | { kind: "report"; id: number } | null>(null);
 
   useEffect(() => {
@@ -182,34 +192,49 @@ function CoursePage({ code }: { code: string }) {
     }
   };
 
+  const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/courses", { replace: true }));
+  const next = run?.codes[run.at + 1];
+  /** On to the next course of the run. Each replaces the last, so back always returns to the list. */
+  const goOn = () => (next ? navigate(`/courses/${encodeURIComponent(next)}`, { replace: true, state: { run: { ...run, at: run!.at + 1 } } }) : back());
+
+  const writing = editing && course?.access === "OPEN";
   const others = course?.reviews.filter((r) => !r.isMine) ?? [];
-  const written = others.filter((r) => r.notes);
+  const written = others.filter(saysMore);
   const ratingOnly = others.length - written.length;
 
   return (
     <div className="flex flex-1 flex-col gap-3.5 pb-8">
       <PageHeader
         title={course?.name ?? code}
-        subtitle={course && course.name !== course.code ? course.code : undefined}
-        onBack={() => (window.history.length > 1 ? navigate(-1) : navigate("/courses", { replace: true }))}
+        subtitle={[course && course.name !== course.code && course.code, writing && run && run.codes.length > 1 && `${run.at + 1} of ${run.codes.length}`].filter(Boolean).join(" · ") || undefined}
+        onBack={writing && !run ? () => setEditing(false) : back}
       />
       {error && <EmptyNote>{error}</EmptyNote>}
       {!course && !error && <ListSkeleton />}
-      {course && (
+      {course && writing && (
+        <ReviewForm
+          course={course}
+          submitLabel={course.myReview ? "Save changes" : next ? "Post and rate next" : "Post anonymously"}
+          cancelLabel={next ? "Skip" : "Cancel"}
+          onSaved={(c) => {
+            toast.success(run && !next && run.codes.length > 1 ? "Posted. Thanks for helping juniors" : course.myReview ? "Your review is saved" : "Posted anonymously");
+            if (run) return goOn();
+            setCourse(c);
+            setEditing(false);
+          }}
+          onCancel={() => {
+            // Skipping keeps the draft for later
+            if (run) return goOn();
+            writeReviewDraft(code, null);
+            setEditing(false);
+          }}
+        />
+      )}
+      {course && !writing && (
         <>
           {course.reviewCount > 0 && <ScoreCard course={course} />}
 
-          {editing ? (
-            <ReviewForm
-              course={course}
-              onSaved={(c) => {
-                setCourse(c);
-                setEditing(false);
-                toast.success("Your review is saved");
-              }}
-              onCancel={() => setEditing(false)}
-            />
-          ) : course.myReview ? (
+          {course.myReview ? (
             <section className="space-y-2">
               <p className={label}>Your review</p>
               <ReviewCard review={course.myReview}>
@@ -250,10 +275,10 @@ function CoursePage({ code }: { code: string }) {
           {ratingOnly > 0 && (
             <p className="px-1 text-[12px] text-white/40">
               {ratingOnly} {written.length > 0 ? "more " : ""}
-              {ratingOnly === 1 ? "student" : "students"} rated it without notes.
+              {ratingOnly === 1 ? "student" : "students"} only gave a rating.
             </p>
           )}
-          {course.reviewCount === 0 && !course.myReview && !editing && (
+          {course.reviewCount === 0 && !course.myReview && (
             <EmptyNote>{course.access === "OPEN" ? "No reviews yet. Yours would be the first." : "No reviews yet. Students who took it can add one."}</EmptyNote>
           )}
         </>
@@ -281,126 +306,81 @@ function CoursePage({ code }: { code: string }) {
 function ScoreCard({ course }: { course: CourseDetail }) {
   const max = Math.max(...course.distribution, 1);
   return (
-    <section className={cn(card, "flex items-center gap-5 px-4 py-4")}>
-      <div className="shrink-0">
-        <p className="text-[36px] font-bold leading-none tracking-tight tabular-nums">
-          {course.averageRating}
-          <span className="ml-0.5 text-[14px] font-semibold tracking-normal text-white/40">/10</span>
-        </p>
-        <p className="mt-1.5 text-[11.5px] text-white/45">{reviewCountText(course.reviewCount)}</p>
-      </div>
-      <div className="flex min-w-0 flex-1 gap-1" role="img" aria-label={course.distribution.map((n, i) => `${i + 1}/10: ${n}`).join(", ")}>
-        {course.distribution.map((n, i) => (
-          <div key={i} className="flex flex-1 flex-col items-center gap-1">
-            <div className="flex h-12 w-full items-end">
-              <div className={cn("w-full rounded-t-[3px]", n > 0 ? "bg-amber-300" : "bg-white/[0.08]")} style={{ height: n > 0 ? `${Math.max(10, (n / max) * 100)}%` : 2 }} />
+    <section className={card}>
+      <div className="flex items-center gap-5 px-4 py-4">
+        <div className="shrink-0">
+          <p className="text-[36px] font-bold leading-none tracking-tight tabular-nums">
+            {course.averageRating}
+            <span className="ml-0.5 text-[14px] font-semibold tracking-normal text-white/40">/10</span>
+          </p>
+          <p className="mt-1.5 text-[11.5px] text-white/45">{reviewCountText(course.reviewCount)}</p>
+        </div>
+        <div className="flex min-w-0 flex-1 gap-1" role="img" aria-label={course.distribution.map((n, i) => `${i + 1}/10: ${n}`).join(", ")}>
+          {course.distribution.map((n, i) => (
+            <div key={i} className="flex flex-1 flex-col items-center gap-1">
+              <div className="flex h-12 w-full items-end">
+                <div className={cn("w-full rounded-t-[3px]", n > 0 ? "bg-amber-300" : "bg-white/[0.08]")} style={{ height: n > 0 ? `${Math.max(10, (n / max) * 100)}%` : 2 }} />
+              </div>
+              <span className="text-[10px] tabular-nums text-white/40">{i + 1}</span>
             </div>
-            <span className="text-[10px] tabular-nums text-white/40">{i + 1}</span>
-          </div>
-        ))}
+          ))}
+        </div>
       </div>
+      <CommonAnswers reviews={course.reviews} />
     </section>
   );
 }
+
+/** What most said about the teaching, grading and workload. */
+function CommonAnswers({ reviews }: { reviews: CourseReview[] }) {
+  const rows = QUICK_QUESTIONS.map(({ key, label, answers }) => {
+    const counts = answers.map((_, i) => reviews.filter((r) => r[key] === i + 1).length);
+    const top = Math.max(...counts);
+    return { label, top, total: counts.reduce((a, b) => a + b, 0), answer: answers.filter((_, i) => counts[i] === top).join(" / ") };
+  });
+  if (rows.every((r) => r.total === 0)) return null;
+  return (
+    <dl className="grid grid-cols-3 divide-x divide-white/[0.06] border-t border-white/[0.06] py-3">
+      {rows.map((r) => (
+        <div key={r.label} className="min-w-0 px-2 text-center">
+          <dt className="text-[10.5px] text-white/45">{r.label}</dt>
+          <dd className="mt-0.5 text-[13.5px] font-semibold leading-tight">{r.total ? r.answer : "–"}</dd>
+          <dd className="mt-0.5 text-[10.5px] tabular-nums text-white/40">{r.total ? `${r.top} of ${r.total}` : "No answers"}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Anything beyond the bare rating. */
+const saysMore = (r: CourseReview) => !!r.notes || QUICK_QUESTIONS.some(({ key }) => r[key]);
 
 function ReviewCard({ review: r, children }: { review: CourseReview; children: React.ReactNode }) {
   return (
     <article className={cn(card, "px-3.5 pb-2 pt-3.5")}>
       <div className="flex items-start gap-3">
         <RatingBadge rating={r.rating} className="h-9 w-9 text-[14px]" />
-        <p className={cn("min-w-0 flex-1 whitespace-pre-wrap break-words pt-1.5 text-[13.5px] leading-relaxed", r.notes ? "text-white/85" : "text-white/40")}>{r.notes ?? "No notes"}</p>
+        <div className="min-w-0 flex-1 space-y-2 pt-1.5">
+          {(r.notes || !saysMore(r)) && (
+            <p className={cn("whitespace-pre-wrap break-words text-[13.5px] leading-relaxed", r.notes ? "text-white/85" : "text-white/40")}>{r.notes ?? "Only a rating"}</p>
+          )}
+          {QUICK_QUESTIONS.some(({ key }) => r[key]) && (
+            <p className="flex flex-wrap gap-1">
+              {QUICK_QUESTIONS.map(({ key, label, answers }) =>
+                r[key] ? (
+                  <span key={key} className="rounded-full bg-white/[0.07] px-2 py-1 text-[10.5px] leading-none text-white/50">
+                    {label} <span className="font-semibold text-white/85">{answers[r[key]! - 1]}</span>
+                  </span>
+                ) : null,
+              )}
+            </p>
+          )}
+        </div>
       </div>
       <div className="mt-1.5 flex items-center">
         <span className="flex-1 pl-12 text-[11.5px] text-white/40">{r.semester && `Took it in ${r.semester}`}</span>
         {children}
       </div>
     </article>
-  );
-}
-
-const NOTES_HINT = "How was the course and the teaching?\nHow was the grading?\nProjects, labs, workload?\nPros and cons, and who should take it?";
-
-function ReviewForm({ course, onSaved, onCancel }: { course: CourseDetail; onSaved: (c: CourseDetail) => void; onCancel: () => void }) {
-  const [rating, setRating] = useState<number | null>(course.myReview?.rating ?? null);
-  const [notes, setNotes] = useState(course.myReview?.notes ?? "");
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const ref = useRef<HTMLElement>(null);
-
-  useEffect(() => {
-    // Braces matter: newer Chrome returns a promise here, which React would call as the cleanup
-    ref.current?.scrollIntoView({ block: "nearest" });
-  }, []);
-
-  const save = async () => {
-    if (rating == null) {
-      setError("Pick a rating from 1 to 10.");
-      return;
-    }
-    setSaving(true);
-    setError(null);
-    try {
-      onSaved(await saveCourseReview(course.code, rating, notes));
-    } catch (e) {
-      setError(errorText(e));
-      setSaving(false);
-    }
-  };
-
-  return (
-    <section ref={ref} className={cn(card, "space-y-4 p-3.5")}>
-      <fieldset>
-        <legend className="text-[13.5px] font-semibold">Your rating out of 10</legend>
-        <div className="mt-2.5 grid grid-cols-10 gap-1">
-          {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
-            <button
-              key={n}
-              type="button"
-              aria-pressed={rating === n}
-              aria-label={`${n} out of 10`}
-              onClick={() => {
-                setRating(n);
-                setError(null);
-              }}
-              className={cn("h-11 rounded-lg text-[14px] font-semibold tabular-nums transition-colors", rating === n ? "bg-amber-300 text-black" : "bg-white/[0.06] text-white/65 active:bg-white/[0.12]")}
-            >
-              {n}
-            </button>
-          ))}
-        </div>
-        <div className="mt-1.5 flex justify-between text-[11px] text-white/40">
-          <span>Avoid it</span>
-          <span>Take it</span>
-        </div>
-      </fieldset>
-      <div>
-        <label htmlFor="course-notes" className="text-[13.5px] font-semibold">
-          Notes <span className="font-normal text-white/40">(optional)</span>
-        </label>
-        <textarea
-          id="course-notes"
-          value={notes}
-          maxLength={MAX_NOTES}
-          onChange={(e) => setNotes(e.target.value)}
-          placeholder={NOTES_HINT}
-          rows={6}
-          className="mt-2 w-full resize-y rounded-xl border border-white/[0.08] bg-black/25 px-3.5 py-3 text-[13.5px] leading-relaxed text-white outline-none placeholder:text-white/30 focus:border-amber-300/40"
-        />
-      </div>
-      <p className="flex gap-2 text-[12px] leading-snug text-white/50">
-        <EyeOff className="mt-px h-3.5 w-3.5 shrink-0" />
-        Students see your rating, notes and the semester you took it, never your name. Avoid details that give you away.
-      </p>
-      {error && <p role="alert" className="text-[12.5px] text-rose-300">{error}</p>}
-      <div className="flex gap-2">
-        <button type="button" onClick={onCancel} disabled={saving} className="h-11 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.035] text-[13.5px] font-medium active:bg-white/[0.08]">
-          Cancel
-        </button>
-        <button type="button" onClick={save} disabled={saving} className="flex h-11 flex-1 items-center justify-center gap-2 rounded-xl bg-white text-[13.5px] font-semibold text-black active:scale-[0.99]">
-          {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-          {saving ? "Saving…" : course.myReview ? "Save changes" : "Post anonymously"}
-        </button>
-      </div>
-    </section>
   );
 }
