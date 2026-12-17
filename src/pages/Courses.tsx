@@ -18,6 +18,7 @@ import { RatingBadge, reviewCountText } from "@/components/courses/CoursePieces"
 import { ReviewForm } from "@/components/courses/ReviewForm";
 import { trackAppEvent } from "@/contexts/AuthContext";
 import {
+  courseOrder,
   deleteCourseReview,
   fetchCourse,
   fetchCourses,
@@ -26,6 +27,7 @@ import {
   type CourseDetail,
   type CourseList,
   type CourseReview,
+  type CourseSort,
   type CourseSummary,
 } from "@/lib/courses";
 import { writeReviewDraft } from "@/lib/reviewDrafts";
@@ -49,8 +51,15 @@ const errorText = (e: unknown) => (e instanceof Error ? e.message : "Something w
 
 type Filter = "all" | "reviewed" | "mine";
 
-/** Search and filter, kept while a course is open so back lands on the same list. */
-const hubMemory: { query: string; filter: Filter } = { query: "", filter: "all" };
+const SORTS: { value: CourseSort; label: string }[] = [
+  { value: "top", label: "Top rated" },
+  { value: "reviews", label: "Most reviewed" },
+  { value: "low", label: "Lowest" },
+  { value: "name", label: "A to Z" },
+];
+
+/** Search, filter and sort, kept while a course is open so back lands on the same list. */
+const hubMemory: { query: string; filter: Filter; sort: CourseSort } = { query: "", filter: "all", sort: "top" };
 
 function CourseHub() {
   const navigate = useNavigate();
@@ -58,14 +67,15 @@ function CourseHub() {
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(hubMemory.query);
   const [filter, setFilter] = useState<Filter>(hubMemory.filter);
+  const [sort, setSort] = useState<CourseSort>(hubMemory.sort);
 
   useEffect(() => {
     void trackAppEvent("course_reviews_open");
     fetchCourses().then(setData).catch((e) => setError(errorText(e)));
   }, []);
   useEffect(() => {
-    Object.assign(hubMemory, { query, filter });
-  }, [query, filter]);
+    Object.assign(hubMemory, { query, filter, sort });
+  }, [query, filter, sort]);
 
   const courses = useMemo(() => data?.courses ?? [], [data]);
   const mine = courses.filter((c) => c.access !== "NOT_TAKEN");
@@ -75,8 +85,20 @@ function CourseHub() {
     const hay = `${c.code} ${c.name}`.toLowerCase();
     return words.every((w) => hay.includes(w));
   });
-  // Those still to rate come first among the student's own
-  if (filter === "mine") rows.sort((a, b) => Number(a.myRating != null) - Number(b.myRating != null));
+  rows.sort(courseOrder(courses, sort));
+
+  const ranked = filter !== "mine" && sort !== "name";
+  const split = (first: string, second: string, isFirst: (c: CourseSummary) => boolean) => [
+    { title: first, rows: rows.filter(isFirst) },
+    { title: second, rows: rows.filter((c) => !isFirst(c)) },
+  ];
+  const sections = (
+    filter === "mine"
+      ? split("Still to rate", "Others you took", (c) => c.access === "OPEN" && c.myRating == null)
+      : ranked
+        ? split("", "No reviews yet", (c) => c.reviewCount > 0)
+        : [{ title: "", rows }]
+  ).filter((section) => section.rows.length > 0);
 
   const open = (code: string, run?: RatingRun) => navigate(`/courses/${encodeURIComponent(code)}`, { state: { run } });
   /** Starts with the given course and goes on to the others. */
@@ -131,12 +153,27 @@ function CourseHub() {
             )}
           </div>
           <GlassSegmentedControl label="Courses to show" segments={filters} value={filter} onChange={setFilter} />
+          <ChoiceChips label="Sort courses" options={SORTS} value={sort} onChange={setSort} />
           {rows.length > 0 ? (
-            <div className={cn(card, "divide-y divide-white/[0.05]")}>
-              {rows.map((c) => (
-                <CourseRow key={c.code} course={c} onOpen={() => open(c.code)} onRate={() => rate(c.code)} />
-              ))}
-            </div>
+            sections.map((section, i) => (
+              <section key={section.title} className="space-y-2">
+                {section.title && <p className={label}>{section.title}</p>}
+                {i === 0 && ranked && sort !== "reviews" && section.rows[0].reviewCount > 0 && (
+                  <p className="px-1 text-[11.5px] text-white/40">Courses with more reviews count for more.</p>
+                )}
+                <div className={cn(card, "divide-y divide-white/[0.05]")}>
+                  {section.rows.map((c, at) => (
+                    <CourseRow
+                      key={c.code}
+                      course={c}
+                      rank={ranked && i === 0 && c.reviewCount > 0 && words.length === 0 ? at + 1 : undefined}
+                      onOpen={() => open(c.code)}
+                      onRate={() => rate(c.code)}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))
           ) : (
             <EmptyNote>{words.length > 0 ? "No course matches that." : "No reviews yet. Be the first to write one."}</EmptyNote>
           )}
@@ -146,10 +183,33 @@ function CourseHub() {
   );
 }
 
-function CourseRow({ course: c, onOpen, onRate }: { course: CourseSummary; onOpen: () => void; onRate: () => void }) {
+/** A row of small choices, one of them on. */
+function ChoiceChips<T extends string>({ label: name, options, value, onChange }: { label: string; options: { value: T; label: string }[]; value: T; onChange: (value: NoInfer<T>) => void }) {
+  return (
+    <div role="group" aria-label={name} className="scrollbar-hide -mx-4 flex shrink-0 gap-1.5 overflow-x-auto px-4">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          aria-pressed={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cn(
+            "h-8 shrink-0 rounded-full border px-3 text-[12px] font-medium transition-colors",
+            value === o.value ? "border-white/25 bg-white/[0.12] text-white" : "border-white/[0.08] text-white/55 active:bg-white/[0.06]",
+          )}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function CourseRow({ course: c, rank, onOpen, onRate }: { course: CourseSummary; rank?: number; onOpen: () => void; onRate: () => void }) {
   return (
     <div className="flex items-center">
       <button type="button" onClick={onOpen} className="flex min-w-0 flex-1 items-center gap-3 px-3.5 py-3 text-left active:bg-white/[0.04]">
+        {rank != null && <span className={cn("-mr-1 w-5 shrink-0 text-center text-[13px] font-semibold tabular-nums", rank <= 3 ? "text-white" : "text-white/35")}>{rank}</span>}
         <RatingBadge rating={c.averageRating} />
         <span className="min-w-0 flex-1">
           <span className="line-clamp-2 text-[13.5px] font-medium leading-tight">{c.name}</span>
@@ -168,12 +228,21 @@ function CourseRow({ course: c, onOpen, onRate }: { course: CourseSummary; onOpe
 
 // ── One course ───────────────────────────────────────────────────────────────
 
+type ReviewSort = "new" | "high" | "low";
+
+const REVIEW_SORTS: { value: ReviewSort; label: string }[] = [
+  { value: "new", label: "Newest" },
+  { value: "high", label: "Highest" },
+  { value: "low", label: "Lowest" },
+];
+
 function CoursePage({ code }: { code: string }) {
   const navigate = useNavigate();
   const run = (useLocation().state as { run?: RatingRun } | null)?.run;
   const [course, setCourse] = useState<CourseDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(run != null);
+  const [reviewSort, setReviewSort] = useState<ReviewSort>("new");
   const [confirm, setConfirm] = useState<{ kind: "delete" } | { kind: "report"; id: number } | null>(null);
 
   useEffect(() => {
@@ -200,6 +269,8 @@ function CoursePage({ code }: { code: string }) {
   const writing = editing && course?.access === "OPEN";
   const others = course?.reviews.filter((r) => !r.isMine) ?? [];
   const written = others.filter(saysMore);
+  // The server sends the newest first
+  if (reviewSort !== "new") written.sort((a, b) => (reviewSort === "high" ? b.rating - a.rating : a.rating - b.rating));
   const ratingOnly = others.length - written.length;
 
   return (
@@ -258,6 +329,7 @@ function CoursePage({ code }: { code: string }) {
           {written.length > 0 && (
             <section className="space-y-2">
               <p className={label}>What students say</p>
+              {written.length > 2 && <ChoiceChips label="Sort reviews" options={REVIEW_SORTS} value={reviewSort} onChange={setReviewSort} />}
               {written.map((r) => (
                 <ReviewCard key={r.id} review={r}>
                   <button
@@ -336,7 +408,10 @@ function CommonAnswers({ reviews }: { reviews: CourseReview[] }) {
   const rows = QUICK_QUESTIONS.map(({ key, label, answers }) => {
     const counts = answers.map((_, i) => reviews.filter((r) => r[key] === i + 1).length);
     const top = Math.max(...counts);
-    return { label, top, total: counts.reduce((a, b) => a + b, 0), answer: answers.filter((_, i) => counts[i] === top).join(" / ") };
+    const total = counts.reduce((a, b) => a + b, 0);
+    const most = answers.filter((_, i) => counts[i] === top);
+    const mixed = most.length === answers.length;
+    return { label, total, answer: mixed ? "Mixed" : most.join(" / "), note: mixed ? `${total} answers` : `${top} of ${total}` };
   });
   if (rows.every((r) => r.total === 0)) return null;
   return (
@@ -345,7 +420,7 @@ function CommonAnswers({ reviews }: { reviews: CourseReview[] }) {
         <div key={r.label} className="min-w-0 px-2 text-center">
           <dt className="text-[10.5px] text-white/45">{r.label}</dt>
           <dd className="mt-0.5 text-[13.5px] font-semibold leading-tight">{r.total ? r.answer : "–"}</dd>
-          <dd className="mt-0.5 text-[10.5px] tabular-nums text-white/40">{r.total ? `${r.top} of ${r.total}` : "No answers"}</dd>
+          <dd className="mt-0.5 text-[10.5px] tabular-nums text-white/40">{r.total ? r.note : "No answers"}</dd>
         </div>
       ))}
     </dl>

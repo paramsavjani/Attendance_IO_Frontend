@@ -51,6 +51,25 @@ export interface CourseDetail {
   reviews: CourseReview[];
 }
 
+export type CourseSort = "top" | "reviews" | "low" | "name";
+
+const byName = (a: CourseSummary, b: CourseSummary) => a.name.localeCompare(b.name);
+
+/**
+ * The comparison for a sort. Ratings are pulled towards the average of all reviews, less so the more reviews a
+ * course has, so one 10/10 doesn't beat a course that many rated 9.
+ */
+export function courseOrder(courses: CourseSummary[], sort: CourseSort): (a: CourseSummary, b: CourseSummary) => number {
+  if (sort === "name") return byName;
+  if (sort === "reviews") return (a, b) => b.reviewCount - a.reviewCount || byName(a, b);
+  const PULL = 1;
+  const sum = (c: CourseSummary) => (c.averageRating ?? 0) * c.reviewCount;
+  const mean = courses.reduce((t, c) => t + sum(c), 0) / Math.max(1, courses.reduce((t, c) => t + c.reviewCount, 0));
+  const score = (c: CourseSummary) => (sum(c) + PULL * mean) / (c.reviewCount + PULL);
+  const way = sort === "top" ? 1 : -1;
+  return (a, b) => way * (score(b) - score(a)) || b.reviewCount - a.reviewCount || byName(a, b);
+}
+
 export const MAX_NOTES = 2000;
 
 /** The course a subject code belongs to: IT304-A and IT304-B are both IT304. Mirrors the server's CourseCode. */
