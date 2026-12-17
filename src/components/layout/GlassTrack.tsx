@@ -3,8 +3,8 @@ import { Lens, lensAt } from "@/components/layout/Lens";
 import { BAR_INSET, BarSize, Frame, TabBarMotion } from "@/lib/tabBarMotion";
 import { cn } from "@/lib/utils";
 
-const BAR_SHAPE = { bezel: 20, depth: 46 };
-const DROP_SHAPE = { bezel: 20, depth: 13, zoom: 1.16 };
+const BAR_SHAPE = { bezel: 22, depth: 54 };
+const DROP_SHAPE = { bezel: 20, depth: 18, zoom: 1.16 };
 /** For small text: a softer rim, so letters are not torn at the edge. */
 const CALM_SHAPE = { bezel: 12, depth: 3, zoom: 1.16 };
 const LEVELS = 12;
@@ -239,8 +239,8 @@ export function GlassTrack({
         <Lens name="calm-lens" target={drop} shape={CALM_SHAPE} blur={0} fringe={0} levels={LEVELS} />
       ) : (
         <>
-          <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.6} fringe={0.1} />
-          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.45} fringe={0.03} />
+          <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.2} fringe={0.12} />
+          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.4} fringe={0.04} />
         </>
       )}
     </div>
