@@ -171,7 +171,7 @@ export function BatchAnalysis() {
       </div>
 
       {/* Year chart */}
-      <div className="glass rounded-2xl border p-4">
+      <div className="rounded-2xl bg-card border border-border p-4">
         <h3 className="font-semibold text-sm">Average by Year of Study</h3>
         <p className="text-xs text-muted-foreground mb-3">
           B.Tech students · AY {data.academicYear} · each student's overall attendance
@@ -210,7 +210,7 @@ export function BatchAnalysis() {
 
       {/* Batch cards */}
       {rows.map(({ batch, stats }, i) => (
-        <div key={batch.batch} className="glass rounded-2xl border px-4 py-3">
+        <div key={batch.batch} className="rounded-2xl bg-card border border-border px-4 py-3">
           <div className="flex items-center justify-between gap-3">
             <div className="min-w-0">
               <p className="font-semibold text-sm">{yearLabel(batch.yearOfStudy)}</p>

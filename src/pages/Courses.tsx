@@ -144,7 +144,7 @@ function CourseHub() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Course name or code"
               aria-label="Search courses"
-              className="glass-input h-11 w-full rounded-2xl border pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-amber-300/40"
+              className="h-11 w-full rounded-2xl border border-white/[0.08] bg-white/[0.035] pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-amber-300/40"
             />
             {query && (
               <button type="button" onClick={() => setQuery("")} aria-label="Clear" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-white/45">
@@ -319,7 +319,7 @@ function CoursePage({ code }: { code: string }) {
               {course.myReview.hidden && <p className="px-1 text-[11.5px] leading-snug text-amber-200/80">Hidden after several reports. Only you can see it.</p>}
             </section>
           ) : course.access === "OPEN" ? (
-            <button type="button" onClick={() => setEditing(true)} className="glass-btn is-strong text-white h-12 w-full rounded-2xl text-[14.5px] font-semibold transition-transform active:scale-[0.99]">
+            <button type="button" onClick={() => setEditing(true)} className="h-12 w-full rounded-2xl bg-white text-[14.5px] font-semibold text-black transition-transform active:scale-[0.99]">
               Review this course
             </button>
           ) : course.access === "IN_PROGRESS" ? (

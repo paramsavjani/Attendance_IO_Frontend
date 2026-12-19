@@ -76,7 +76,7 @@ export function FeedbackComposer({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !sending && onOpenChange(v)}>
-      <DialogContent className="max-h-[92svh] max-w-[92vw] overflow-y-auto rounded-[28px] border p-0 sm:max-w-md [&>button]:hidden">
+      <DialogContent className="glass-float max-h-[92svh] max-w-[92vw] overflow-y-auto rounded-[28px] border p-0 sm:max-w-md [&>button]:hidden">
         <div className="px-5 pt-6">
           <DialogTitle className="text-[19px] font-semibold tracking-tight">Send feedback</DialogTitle>
           <DialogDescription className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">

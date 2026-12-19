@@ -218,10 +218,10 @@ export function PdfViewer({ open, onOpenChange, url, title, subtitle }: PdfViewe
             </div>
             {state === "ready" && (
               <div className="flex shrink-0 items-center gap-1">
-                <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => zoomButton(1 / BUTTON_STEP)} className="glass-btn flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-30">
+                <button type="button" aria-label="Zoom out" disabled={zoom <= MIN_ZOOM} onClick={() => zoomButton(1 / BUTTON_STEP)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30">
                   <Minus className="h-4 w-4" />
                 </button>
-                <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => zoomButton(BUTTON_STEP)} className="glass-btn flex h-8 w-8 items-center justify-center rounded-full text-white disabled:opacity-30">
+                <button type="button" aria-label="Zoom in" disabled={zoom >= MAX_ZOOM} onClick={() => zoomButton(BUTTON_STEP)} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 text-white disabled:opacity-30">
                   <Plus className="h-4 w-4" />
                 </button>
               </div>

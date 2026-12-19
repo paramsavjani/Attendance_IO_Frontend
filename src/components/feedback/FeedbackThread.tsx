@@ -24,7 +24,7 @@ export function FeedbackThread({
 
   return (
     <div className="flex flex-col">
-      <article className="glass rounded-2xl border p-4">
+      <article className="rounded-2xl border border-border bg-card p-4">
         <h2 className="text-[17px] font-semibold leading-snug">{item.title}</h2>
         <p className="mt-2 whitespace-pre-wrap break-words text-[14px] leading-[1.55] text-white/70">{item.description}</p>
       </article>

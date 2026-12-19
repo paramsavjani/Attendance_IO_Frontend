@@ -5,7 +5,7 @@ import { trackPlacements } from "@/lib/placementsTracking";
 import { shareLink, type SharePromptCompany, type SharePrompts } from "@/lib/placements";
 import { CompanyMark } from "@/components/placements/PlacementPieces";
 
-const shell = "glass rounded-2xl border";
+const shell = "rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)]";
 
 /** One company the student can still write about: logo, name, and why it's listed. */
 function CompanyRow({ c, onTap }: { c: SharePromptCompany; onTap: () => void }) {

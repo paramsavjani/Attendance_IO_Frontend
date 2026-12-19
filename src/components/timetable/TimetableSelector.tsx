@@ -88,7 +88,7 @@ export function TimetableSelector({
       {/* Days Accordion */}
       <div className="flex-1 overflow-y-auto space-y-2 mb-4 max-h-[50vh] px-1">
         {days.map((day, dayIndex) => (
-          <div key={day} className="glass rounded-xl border overflow-hidden">
+          <div key={day} className="rounded-xl border border-border overflow-hidden bg-card">
             <button
               onClick={() => setExpandedDay(expandedDay === dayIndex ? -1 : dayIndex)}
               className="w-full flex items-center justify-between p-3 text-left"
@@ -167,7 +167,7 @@ export function TimetableSelector({
               <button
                 key={subject.id}
                 onClick={() => handleAssignSubject(subject.id)}
-                className="glass-btn flex items-center gap-2 px-3 py-2 rounded-lg border transition-all"
+                className="flex items-center gap-2 px-3 py-2 rounded-lg border border-border bg-card hover:bg-muted/50 transition-all"
               >
                 <div
                   className="w-2 h-2 rounded-full"

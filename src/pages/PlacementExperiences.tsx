@@ -119,7 +119,7 @@ function ExperienceHub() {
 
       {data && (
         <>
-          <section className="glass relative overflow-hidden rounded-2xl border px-4 py-3.5">
+          <section className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)] px-4 py-3.5">
             {/* A soft neutral light from the top edge, no coloured blobs */}
             <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/30 to-transparent" />
             <div className="pointer-events-none absolute inset-x-0 -top-24 mx-auto h-40 w-[85%] rounded-full bg-white/[0.08] blur-3xl" />
@@ -153,7 +153,7 @@ function ExperienceHub() {
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Company or topic: DP, SQL, puzzles…"
-                className="glass-input h-11 w-full rounded-2xl border pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-violet-400/40"
+                className="h-11 w-full rounded-2xl border border-white/[0.08] bg-white/[0.035] pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-violet-400/40"
               />
               {query && (
                 <button type="button" onClick={() => setQuery("")} aria-label="Clear" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-white/45">
@@ -169,7 +169,7 @@ function ExperienceHub() {
                   onClick={() => setCompany(c.id)}
                   className={cn(
                     "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
-                    company === c.id ? "glass-btn is-on border text-white" : "glass-btn border text-white/60",
+                    company === c.id ? "bg-white text-black" : "border border-white/[0.08] bg-white/[0.035] text-white/60",
                   )}
                 >
                   {c.name}
@@ -237,7 +237,7 @@ function PrepCard({ name, id, inPlacements, rows, onOpen, onCompany, onPhoto }: 
           </p>
         </div>
         {inPlacements && (
-          <button type="button" onClick={onCompany} aria-label={`${name} company page`} className="glass-btn shrink-0 rounded-lg border p-1.5 text-white/50">
+          <button type="button" onClick={onCompany} aria-label={`${name} company page`} className="shrink-0 rounded-lg border border-white/[0.08] bg-white/[0.04] p-1.5 text-white/50">
             <Building2 className="h-4 w-4" />
           </button>
         )}
@@ -416,7 +416,7 @@ function ExperienceReader({ id }: { id: string }) {
       {e.topics.length > 0 && (
         <div className="flex flex-wrap gap-1.5 px-0.5">
           {e.topics.map((t) => (
-            <span key={t} className="glass rounded-lg border px-2 py-1 text-[11px] font-medium text-white/60">
+            <span key={t} className="rounded-lg border border-white/[0.07] bg-white/[0.04] px-2 py-1 text-[11px] font-medium text-white/60">
               {t}
             </span>
           ))}

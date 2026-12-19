@@ -71,7 +71,9 @@ export function SubjectCard({
     return (
       <div
         className={cn(
-          "glass is-safe border rounded-xl overflow-hidden transition-all duration-300"
+          "bg-card border rounded-xl overflow-hidden transition-all duration-300",
+          "border-emerald-500/25 bg-gradient-to-br from-emerald-500/[0.07] to-transparent",
+          "dark:from-emerald-500/[0.09] dark:border-emerald-400/20"
         )}
       >
         <button
@@ -132,10 +134,10 @@ export function SubjectCard({
 
   return (
     <div className={cn(
-      "glass border rounded-xl overflow-hidden transition-all duration-300",
+      "bg-card border border-border rounded-xl overflow-hidden transition-all duration-300",
       !suppressLowAttendanceStyling &&
         !isSafe &&
-        "is-alert"
+        "border-red-500/30 bg-gradient-to-br from-red-500/5 to-transparent shadow-[0_4px_20px_-4px_rgba(239,68,68,0.1)]"
     )}>
       {/* Header - always visible */}
       <button

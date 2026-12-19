@@ -1682,14 +1682,15 @@ export default function Dashboard() {
                           {/* Content */}
                           <div className="flex-1 min-w-0 py-1 relative">
                             <div className={cn(
-                              "glass rounded-lg p-2 h-full transition-all relative overflow-hidden",
+                              "bg-card rounded-lg p-2 h-full transition-all relative overflow-hidden",
                               status === 'cancelled'
-                                ? "border border-dashed"
+                                ? "border border-dashed border-muted-foreground/30 bg-muted/30"
                                 : isCurrent
-                                  ? "is-current border"
+                                  ? "border-2 border-primary/50 shadow-[0_0_20px_rgba(99,102,241,0.15)]"
                                   : needsAttention
-                                    ? "is-alert border"
-                                    : "border"
+                                    ? "border border-red-500/30 bg-gradient-to-br from-red-500/5 to-transparent shadow-[0_4px_20px_-4px_rgba(239,68,68,0.1)] relative group"
+
+                                    : "border border-border"
                             )}>
                               {/* Subject info */}
                               <div className={cn(
@@ -2029,7 +2030,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setLeavePlannerOpen(true)}
-                  className="glass glass-press w-full flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors"
+                  className="w-full flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors active:bg-muted/60"
                 >
                   <span className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0">
                     <Plane className="w-4 h-4 text-primary" />
@@ -2171,7 +2172,7 @@ export default function Dashboard() {
 
       {/* Past Date Warning Dialog */}
       <AlertDialog open={showPastDateWarning} onOpenChange={setShowPastDateWarning}>
-        <AlertDialogContent className="max-w-[90vw] md:max-w-md rounded-xl">
+        <AlertDialogContent className="glass-float max-w-[90vw] md:max-w-md rounded-xl">
           <AlertDialogHeader>
             <AlertDialogTitle className="text-base">Update Past Attendance?</AlertDialogTitle>
             <AlertDialogDescription className="text-sm">
@@ -2180,10 +2181,10 @@ export default function Dashboard() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel onClick={() => setPendingAttendance(null)} className="h-9 text-sm">
+            <AlertDialogCancel onClick={() => setPendingAttendance(null)} className="glass-btn h-9 text-sm">
               Cancel
             </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmPastDateAttendance} className="h-9 text-sm">
+            <AlertDialogAction onClick={confirmPastDateAttendance} className="glass-btn is-primary h-9 text-sm">
               Yes, Update
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -2244,7 +2245,7 @@ export default function Dashboard() {
                 <button
                   key={subject.id}
                   onClick={() => handleAddClass(subject.id)}
-                  className="glass glass-press w-full flex items-center gap-3 px-4 py-3 rounded-lg border transition-all text-left"
+                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-secondary/50 hover:bg-secondary border border-border transition-all text-left"
                 >
                   <div
                     className="w-3 h-3 rounded-full flex-shrink-0"

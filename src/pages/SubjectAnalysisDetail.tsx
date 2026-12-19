@@ -153,7 +153,7 @@ export default function SubjectAnalysisDetail() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate("/analytics")}
-            className="glass-btn p-2 rounded-xl border transition-colors"
+            className="p-2 rounded-xl bg-card border border-border hover:bg-accent transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -172,7 +172,7 @@ export default function SubjectAnalysisDetail() {
         <div className="flex items-center gap-3">
           <button
             onClick={() => navigate("/analytics")}
-            className="glass-btn p-2 rounded-xl border transition-colors"
+            className="p-2 rounded-xl bg-card border border-border hover:bg-accent transition-colors"
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
@@ -191,7 +191,7 @@ export default function SubjectAnalysisDetail() {
       <div className="flex items-center gap-3">
         <button
           onClick={() => navigate("/analytics")}
-          className="glass-btn p-2 rounded-xl border transition-colors"
+          className="p-2 rounded-xl bg-card border border-border hover:bg-accent transition-colors"
         >
           <ChevronLeft className="w-5 h-5" />
         </button>
@@ -208,7 +208,7 @@ export default function SubjectAnalysisDetail() {
       </div>
 
       {/* Summary Stats */}
-      <div className="glass rounded-2xl border p-4">
+      <div className="rounded-2xl bg-card border border-border p-4">
         <div className="grid grid-cols-3 gap-3 text-center">
           <div>
             <div className="flex items-center justify-center gap-1 text-muted-foreground mb-1">
@@ -291,12 +291,12 @@ export default function SubjectAnalysisDetail() {
             placeholder="Search students..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            className="glass-input pl-9"
+            className="pl-9 bg-card border-border"
           />
         </div>
         <button
           onClick={cycleSortField}
-          className="glass-btn flex items-center gap-1.5 px-3 py-2 rounded-xl border text-xs text-muted-foreground transition-colors whitespace-nowrap"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-card border border-border text-xs text-muted-foreground hover:text-foreground transition-colors whitespace-nowrap"
         >
           <ArrowUpDown className="w-3.5 h-3.5" />
           {sortField === "rollNumber"
@@ -324,7 +324,7 @@ export default function SubjectAnalysisDetail() {
 
       {/* Student List */}
       <div>
-        <div className="glass rounded-2xl border overflow-hidden">
+        <div className="rounded-2xl bg-card border border-border overflow-hidden">
           {filteredStudents.length === 0 ? (
             <div className="text-center py-10 text-sm text-muted-foreground">
               {query || rangeFilter ? "No students match your filters" : "No students found"}

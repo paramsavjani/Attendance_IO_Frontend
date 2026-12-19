@@ -86,7 +86,7 @@ export default function MyFeedback() {
           type="button"
           onClick={back}
           aria-label={threadId ? "Back to your feedback" : "Back"}
-          className="glass-btn shrink-0 rounded-xl border p-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+          className="shrink-0 rounded-xl border border-border bg-card p-2 transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
         >
           <ChevronLeft className="h-5 w-5" />
         </button>
@@ -117,7 +117,7 @@ export default function MyFeedback() {
         loading ? null : thread ? (
           <FeedbackThread item={thread} isNew={newReplyIn === thread.id} onCompose={() => setComposing(true)} />
         ) : (
-          <div className="glass rounded-2xl border px-5 py-8 text-center">
+          <div className="rounded-2xl border border-border bg-card px-5 py-8 text-center">
             <p className="text-[14px] font-medium">This feedback isn't available</p>
             <button
               type="button"

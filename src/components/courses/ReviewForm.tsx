@@ -93,7 +93,7 @@ export function ReviewForm({
                     onClick={() => change(() => setAnswers((now) => ({ ...now, [key]: on ? null : i + 1 })))}
                     className={cn(
                       "h-10 rounded-full text-[12.5px] font-semibold transition-colors",
-                      on ? "glass-btn is-on text-white" : "glass-btn text-white/65",
+                      on ? "bg-white text-black" : "bg-white/[0.06] text-white/65 active:bg-white/[0.12]",
                     )}
                   >
                     {choice}
@@ -151,7 +151,7 @@ export function ReviewForm({
           type="button"
           onClick={onCancel}
           disabled={saving}
-          className="glass-btn h-12 flex-1 rounded-2xl border text-[14px] font-medium"
+          className="h-12 flex-1 rounded-2xl border border-white/[0.08] bg-white/[0.035] text-[14px] font-medium active:bg-white/[0.08]"
         >
           {cancelLabel}
         </button>
@@ -159,7 +159,7 @@ export function ReviewForm({
           type="button"
           onClick={save}
           disabled={saving}
-          className="glass-btn is-strong text-white flex h-12 flex-[2] items-center justify-center gap-2 rounded-2xl text-[14px] font-semibold active:scale-[0.99]"
+          className="flex h-12 flex-[2] items-center justify-center gap-2 rounded-2xl bg-white text-[14px] font-semibold text-black active:scale-[0.99]"
         >
           {saving && <Loader2 className="h-4 w-4 animate-spin" />}
           {saving ? "Saving…" : submitLabel}
@@ -220,7 +220,7 @@ function RatingPicker({ value, onChange }: { value: number | null; onChange: (ra
             onClick={() => onChange(i + 1)}
             className={cn(
               "h-12 rounded-lg text-[14px] font-semibold tabular-nums transition-colors",
-              value != null && i < value ? ratingTone(value) : "glass-btn text-white/55",
+              value != null && i < value ? ratingTone(value) : "bg-white/[0.06] text-white/55",
               value === i + 1 && "ring-1 ring-inset ring-current",
             )}
           >

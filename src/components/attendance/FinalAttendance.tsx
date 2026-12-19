@@ -93,7 +93,7 @@ export function AttendanceComparison({
   const classOverall = compared.length ? compared.reduce((n, r) => n + (r.avg as number), 0) / compared.length : null;
 
   return (
-    <section aria-label={label} className="glass overflow-hidden rounded-2xl border">
+    <section aria-label={label} className="overflow-hidden rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)]">
       {/* Headline */}
       <div className="px-4 pb-4 pt-3.5">
         <div className="flex items-center justify-between text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/40">

@@ -479,7 +479,7 @@ export default function Assistant() {
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={stop}
                   aria-label="Stop"
-                  className="glass-btn is-strong text-white flex h-9 w-9 items-center justify-center rounded-full active:scale-90"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-foreground text-background active:scale-90"
                 >
                   <Square className="h-3.5 w-3.5 fill-current" />
                 </button>
@@ -491,7 +491,7 @@ export default function Assistant() {
                   onClick={() => void send(input)}
                   disabled={!input.trim()}
                   aria-label="Send"
-                  className="glass-btn is-primary flex h-9 w-9 items-center justify-center rounded-full text-primary-foreground transition-opacity active:scale-90 disabled:opacity-40"
+                  className="flex h-9 w-9 items-center justify-center rounded-full bg-primary text-primary-foreground transition-opacity active:scale-90 disabled:opacity-40"
                 >
                   <ArrowUp className="h-4 w-4" />
                 </button>
@@ -584,7 +584,7 @@ function EmptyState({ suggestions, onPick, onGuide }: { suggestions: string[]; o
             key={s}
             type="button"
             onClick={() => onPick(s)}
-            className="glass glass-press w-full rounded-2xl border px-3.5 py-2.5 text-left text-[13px] text-foreground active:scale-[0.98]"
+            className="w-full rounded-2xl border border-border bg-card px-3.5 py-2.5 text-left text-[13px] text-foreground active:scale-[0.98]"
           >
             {s}
           </button>
@@ -639,7 +639,7 @@ function MessageBubble({
         <div className="flex max-w-[88%] flex-col gap-2 rounded-2xl rounded-tl-sm border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
           <span>{message.error}</span>
           {message.question && (
-            <button type="button" onClick={() => onRetry(message)} className="glass-btn inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
+            <button type="button" onClick={() => onRetry(message)} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs">
               <RotateCcw className="h-3 w-3" />
               Try again
             </button>
@@ -659,7 +659,7 @@ function MessageBubble({
             "min-w-0 max-w-full rounded-2xl px-3.5 py-2 text-sm leading-relaxed",
             isUser
               ? "whitespace-pre-wrap rounded-tr-sm bg-primary text-primary-foreground"
-              : "glass rounded-tl-sm border text-foreground",
+              : "rounded-tl-sm border border-border bg-card text-foreground",
           )}
         >
           {isUser ? (
@@ -674,7 +674,7 @@ function MessageBubble({
           <div className="flex max-w-full flex-col gap-2 rounded-2xl rounded-tl-sm border border-destructive/30 bg-destructive/10 px-3.5 py-2 text-sm leading-relaxed text-foreground">
             <span>{message.error}</span>
             {message.question && (
-              <button type="button" onClick={() => onRetry(message)} className="glass-btn inline-flex w-fit items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs">
+              <button type="button" onClick={() => onRetry(message)} className="inline-flex w-fit items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs">
                 <RotateCcw className="h-3 w-3" />
                 Try again
               </button>
@@ -725,7 +725,7 @@ function PeopleCards({ people }: { people: AgentPersonCard[] }) {
                 source: "assistant",
               }).catch(console.error);
             }}
-            className="glass glass-press flex shrink-0 items-center gap-2.5 rounded-2xl border py-1.5 pl-1.5 pr-3.5 text-left transition active:scale-[0.98] touch-manipulation"
+            className="flex shrink-0 items-center gap-2.5 rounded-2xl border border-border bg-card py-1.5 pl-1.5 pr-3.5 text-left transition active:scale-[0.98] touch-manipulation"
             aria-label={`View ${person.name}'s photo`}
           >
             <img

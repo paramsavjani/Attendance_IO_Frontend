@@ -91,7 +91,7 @@ export function SubjectDistributionInsights({
   return (
     <>
       {/* Histogram */}
-      <div className="glass rounded-2xl border p-4">
+      <div className="rounded-2xl bg-card border border-border p-4">
         <div className="flex items-center gap-2 mb-1">
           <BarChart3 className="w-4 h-4 text-muted-foreground" />
           <h3 className="font-semibold text-sm">Attendance Distribution</h3>

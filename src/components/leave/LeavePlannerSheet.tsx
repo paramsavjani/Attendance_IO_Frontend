@@ -247,7 +247,7 @@ export function LeavePlannerSheet({ open, onOpenChange, subjects, timetable, sta
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Not now</AlertDialogCancel>
-            <AlertDialogAction onClick={markAbsent} className="is-danger text-destructive-foreground">
+            <AlertDialogAction onClick={markAbsent} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
               Mark absent
             </AlertDialogAction>
           </AlertDialogFooter>
@@ -276,7 +276,7 @@ function SubjectRow({ row }: { row: Row }) {
           : `Can still skip ${p.spareAfter} more after this`;
 
   return (
-    <div className="glass rounded-2xl border p-3">
+    <div className="rounded-2xl border border-border/60 bg-card p-3">
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="truncate text-sm font-medium">{subject.name}</p>

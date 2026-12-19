@@ -185,7 +185,7 @@ function TimelineContent({
                 className="flex-1 min-w-0 text-left group py-1.5"
               >
                 {subject ? (
-                  <div className="glass border rounded-xl p-3 flex items-center gap-3 h-full">
+                  <div className="bg-card border border-border rounded-xl p-3 flex items-center gap-3 h-full">
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium truncate">{subject.name}</p>
                       <LectureMeta code={subject.code} override={slotInfo.slot?.location} usual={courseRoom(subject)} />
@@ -317,7 +317,7 @@ function LabTutorialTimeline({
                 className="flex-1 min-w-0 text-left group py-1.5"
               >
                 {subject ? (
-                  <div className="glass border rounded-xl p-3 flex items-center gap-3 h-full">
+                  <div className="bg-card border border-border rounded-xl p-3 flex items-center gap-3 h-full">
                     <div className={cn(
                       "w-1 h-8 rounded-full",
                       slotInfo.type === "lab" ? "bg-blue-500" : "bg-purple-500"
@@ -1189,7 +1189,7 @@ export default function Timetable() {
                 <AlertDialogCancel className="h-9 text-sm">Cancel</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={hasUnsavedChanges() ? discardChanges : handleRegenerate}
-                  className="is-danger text-destructive-foreground h-9 text-sm"
+                  className="bg-destructive text-destructive-foreground h-9 text-sm"
                 >
                   {hasUnsavedChanges() ? "Discard" : "Reset"}
                 </AlertDialogAction>
@@ -1234,15 +1234,15 @@ export default function Timetable() {
                       className={cn(
                         "py-2 rounded-full text-sm font-medium transition-all text-center",
                         isActive
-                          ? "glass-btn is-on text-white"
-                          : "glass-btn text-muted-foreground"
+                          ? "bg-foreground text-background"
+                          : "bg-secondary text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <span>{day.slice(0, 3)}</span>
                       {slotCount > 0 && (
                         <span className={cn(
                           "ml-0.5 text-xs",
-                          isActive ? "text-white/65" : "text-muted-foreground"
+                          isActive ? "text-background/70" : "text-muted-foreground"
                         )}>
                           · {slotCount}
                         </span>
@@ -1297,15 +1297,15 @@ export default function Timetable() {
                       className={cn(
                         "py-2 rounded-full text-sm font-medium transition-all text-center",
                         isActive
-                          ? "glass-btn is-on text-white"
-                          : "glass-btn text-muted-foreground"
+                          ? "bg-foreground text-background"
+                          : "bg-secondary text-muted-foreground hover:text-foreground"
                       )}
                     >
                       <span>{day.slice(0, 3)}</span>
                       {slotCount > 0 && (
                         <span className={cn(
                           "ml-0.5 text-xs",
-                          isActive ? "text-white/65" : "text-muted-foreground"
+                          isActive ? "text-background/70" : "text-muted-foreground"
                         )}>
                           · {slotCount}
                         </span>
@@ -1527,7 +1527,7 @@ export default function Timetable() {
                       "flex-1 py-2 rounded-lg text-sm font-medium transition-colors",
                       customTimeType === "lab"
                         ? "bg-blue-500/20 text-blue-400 border border-blue-500/30"
-                        : "glass-btn text-muted-foreground"
+                        : "bg-secondary text-muted-foreground"
                     )}
                   >
                     Lab
@@ -1538,7 +1538,7 @@ export default function Timetable() {
                       "flex-1 py-2 rounded-lg text-sm font-medium transition-colors",
                       customTimeType === "tutorial"
                         ? "bg-purple-500/20 text-purple-400 border border-purple-500/30"
-                        : "glass-btn text-muted-foreground"
+                        : "bg-secondary text-muted-foreground"
                     )}
                   >
                     Tutorial
@@ -1603,7 +1603,7 @@ export default function Timetable() {
             </AlertDialogCancel>
             <AlertDialogAction
               onClick={proceedWithoutSaving}
-              className="is-danger text-destructive-foreground h-9 text-sm"
+              className="bg-destructive text-destructive-foreground h-9 text-sm"
             >
               Leave anyway
             </AlertDialogAction>

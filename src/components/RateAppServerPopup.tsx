@@ -93,7 +93,7 @@ export function RateAppServerPopup({
               e.preventDefault();
               onPrimary();
             }}
-            className="glass-btn is-on text-white w-full sm:w-auto order-1 sm:order-2 flex items-center justify-center gap-2 font-semibold transition-all duration-200"
+            className="w-full sm:w-auto order-1 sm:order-2 flex items-center justify-center gap-2 bg-foreground hover:bg-foreground/90 text-background font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
           >
             {reviewAction === "rate_app" ? (
               <>

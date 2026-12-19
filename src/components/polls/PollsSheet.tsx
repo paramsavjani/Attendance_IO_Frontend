@@ -118,7 +118,7 @@ export function PollsSheet({
                     type="button"
                     onClick={() => onViewChange("create")}
                     disabled={!canAsk}
-                    className="glass-btn is-strong text-white flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full pl-2.5 pr-3.5 text-xs font-semibold shadow-md transition-all active:scale-[0.97] disabled:opacity-40"
+                    className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground pl-2.5 pr-3.5 text-xs font-semibold text-background shadow-md transition-all active:scale-[0.97] disabled:opacity-40"
                   >
                     <Plus className="h-3.5 w-3.5 stroke-[2.5]" />
                     Ask
@@ -198,7 +198,7 @@ function FilterChip({ active, onClick, children }: { active: boolean; onClick: (
       aria-pressed={active}
       className={cn(
         "flex flex-shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-colors",
-        active ? "glass-btn is-on text-white" : "glass-btn text-foreground/70",
+        active ? "bg-foreground text-background" : "bg-secondary/60 text-foreground/70",
       )}
     >
       {children}
@@ -222,7 +222,7 @@ function EmptyState({ canAsk, onAsk }: { canAsk: boolean; onAsk: () => void }) {
         <button
           type="button"
           onClick={onAsk}
-          className="glass-btn is-strong text-white mt-5 flex h-10 items-center gap-1.5 rounded-full px-5 text-sm font-semibold active:scale-[0.98]"
+          className="mt-5 flex h-10 items-center gap-1.5 rounded-full bg-foreground px-5 text-sm font-semibold text-background active:scale-[0.98]"
         >
           <Plus className="h-4 w-4" />
           Ask the first poll

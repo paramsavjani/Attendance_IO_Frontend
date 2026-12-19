@@ -565,7 +565,7 @@ export default function Search() {
 
         {isLoadingAttendance ? (
           <div className="space-y-3">
-            <div className="glass rounded-lg p-3 md:p-4 border space-y-3">
+            <div className="bg-card rounded-lg p-3 md:p-4 border border-border space-y-3">
               <div className="flex items-center gap-2 md:gap-3">
                 <Skeleton className="w-10 h-10 md:w-12 md:h-12 rounded-full shrink-0" />
                 <div className="flex-1 min-w-0 space-y-1.5">
@@ -698,7 +698,7 @@ export default function Search() {
                     )
                     .map((sem) => (
                       <Collapsible key={`${sem.semester.year}-${sem.semester.type}`}>
-                        <CollapsibleTrigger className="glass w-full rounded-xl p-3 border flex items-center justify-between text-left">
+                        <CollapsibleTrigger className="w-full bg-card rounded-xl p-3 border border-border flex items-center justify-between text-left">
                           <div>
                             <p className="font-medium text-sm">
                               {sem.semester.type} {sem.semester.year}
@@ -778,12 +778,12 @@ export default function Search() {
           }}
           onFocus={() => setShowHistory(true)}
           onBlur={() => setShowHistory(false)}
-          className="glass-input pl-12 py-6 text-base rounded-xl"
+          className="pl-12 py-6 text-base rounded-xl bg-card border-border"
         />
 
         {/* History dropdown */}
         {historyVisible && (
-          <div className="absolute top-full left-0 right-0 z-50 mt-3 glass-float border rounded-xl overflow-hidden">
+          <div className="absolute top-full left-0 right-0 z-50 mt-3 bg-card border border-border rounded-xl overflow-hidden shadow-xl">
             {/* Header row */}
             <div className="flex items-center justify-between px-4 py-2.5 border-b border-border/60">
               <span className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
@@ -858,7 +858,7 @@ export default function Search() {
 
       {/* Full history view */}
       {showAllHistory && query.trim() === "" && searchHistory.length > 0 && (
-        <div className="glass border rounded-xl overflow-hidden">
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-border/60">
             <h3 className="text-sm font-semibold">All history</h3>
             <button
@@ -959,7 +959,7 @@ export default function Search() {
       {!isSearching && students.length > 0 && (
         <div className="space-y-2">
           {students.map((student) => (
-            <div key={student.id} className="glass relative flex items-center rounded-xl border transition-transform has-[>button:last-child:active]:scale-98">
+            <div key={student.id} className="relative flex items-center rounded-xl border border-border bg-card transition-transform has-[>button:last-child:active]:scale-98">
               <span className="flex pl-4">
                 <StudentAvatar person={student} onOpen={openPhoto} className="h-10 w-10" fallback={<NoPhoto className="h-10 w-10" />} />
               </span>
@@ -1055,7 +1055,7 @@ function AssistantPromo({
   const sparkRef = useRef<HTMLDivElement | null>(null);
   const open = (q?: string) => onOpen(q, originOf(sparkRef.current));
   return (
-    <div className="glass rounded-2xl border p-3.5">
+    <div className="rounded-2xl border border-border bg-card p-3.5">
       <button type="button" onClick={() => open()} className="flex w-full items-center gap-3 text-left">
         <div ref={sparkRef} className="liquid-nav flex h-9 w-9 shrink-0 items-center justify-center rounded-full">
           <SparkIcon className="h-5 w-5" gradientId="search-promo-spark" />

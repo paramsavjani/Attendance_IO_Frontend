@@ -26,7 +26,7 @@ export function RatingBadge({ rating, className }: { rating: number | null; clas
 
 export const reviewCountText = (n: number) => (n === 0 ? "No reviews yet" : `${n} ${n === 1 ? "review" : "reviews"}`);
 
-const ENTRY = "glass glass-press flex w-full items-center gap-3 rounded-2xl border p-3.5 text-left transition-transform active:scale-[0.98]";
+const ENTRY = "flex w-full items-center gap-3 rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)] p-3.5 text-left transition-transform active:scale-[0.98]";
 
 /** The search page's way into the course reviews. */
 export function CourseReviewsEntry() {

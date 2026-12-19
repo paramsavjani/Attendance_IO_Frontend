@@ -426,15 +426,21 @@ html.sunrise-active .tab-bar-fade {
 }
 
 @layer components {
-  /* Glass surfaces, the bottom bar's look for everything else: a clear neutral fill, one even hairline all round
+  /* Glass surfaces, the bottom bar's look for Profile and the home page's buttons: a clear neutral fill, one even hairline all round
      and a faint glow inside it. Nothing moves behind these, so they skip the costly blur; only .glass-float,
      which opens over the page, has it. An element with its own border uses that as the hairline. */
   .glass,
-  .glass-card,
   .glass-btn,
   .glass-input,
   .glass-float {
     --ring: 1px;
+  }
+  /* Repeated on purpose: these are opted into per element, so they must win over a shared component's own
+     bg-*, hover:bg-* and shadow-* utilities. */
+  .glass.glass.glass,
+  .glass-btn.glass-btn.glass-btn,
+  .glass-input.glass-input.glass-input,
+  .glass-float.glass-float.glass-float {
     border-color: var(--edge);
     background-color: var(--fill);
     box-shadow:
@@ -442,32 +448,18 @@ html.sunrise-active .tab-bar-fade {
       inset 0 0 var(--glow-size) var(--glow),
       var(--drop);
   }
-  .glass,
-  .glass-card {
+  .glass {
     --fill: hsl(0 0% 100% / 0.045);
     --edge: hsl(0 0% 100% / 0.13);
     --glow: hsl(0 0% 100% / 0.05);
     --glow-size: 18px;
     --drop: 0 6px 18px hsl(0 0% 0% / 0.35);
   }
-  .glass-card {
-    border-width: 1px;
-  }
-  /* A card that asks for attention: attendance under the target */
+  /* Log out */
   .glass.is-alert {
     --fill: hsl(0 60% 62% / 0.06);
     --edge: hsl(0 80% 66% / 0.32);
     --glow: hsl(0 80% 62% / 0.08);
-  }
-  .glass.is-safe {
-    --fill: hsl(160 84% 45% / 0.07);
-    --edge: hsl(160 70% 55% / 0.28);
-    --glow: hsl(160 84% 45% / 0.1);
-  }
-  .glass.is-current {
-    --fill: hsl(234 30% 80% / 0.06);
-    --edge: hsl(234 89% 74% / 0.6);
-    --glow: hsl(234 80% 70% / 0.1);
   }
   .glass-press:active {
     --fill: hsl(0 0% 100% / 0.09);
@@ -537,13 +529,16 @@ html.sunrise-active .tab-bar-fade {
     -webkit-backdrop-filter: blur(24px) saturate(170%);
   }
 
-  .border:is(.glass, .glass-btn, .glass-input, .glass-float),
-  .glass-card {
+  .border:is(.glass, .glass-btn, .glass-input, .glass-float) {
     --ring: 0px;
   }
 }
 
 @layer utilities {
+  .glass-card {
+    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+  }
+
   .text-gradient {
     @apply bg-clip-text text-transparent;
     background-image: var(--gradient-primary);

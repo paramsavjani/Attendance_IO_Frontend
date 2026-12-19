@@ -154,7 +154,7 @@ export function SubjectConflictResolutionModal({
                                   "w-full flex items-center gap-3 p-2.5 rounded-lg border transition-all text-left",
                                   isSelected
                                     ? "bg-primary/10 border-primary/30 ring-2 ring-primary/20"
-                                    : "glass glass-press"
+                                    : "bg-card border-border hover:bg-muted/50"
                                 )}
                               >
                                 <div

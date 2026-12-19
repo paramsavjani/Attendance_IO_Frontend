@@ -7,7 +7,7 @@ import { cn } from "@/lib/utils";
 import { companyLogo } from "@/lib/companyLogos";
 import { fetchExperiences, fetchPlacements, fetchSharePrompts, type ExperienceList, type PlacementList } from "@/lib/placements";
 
-const TILE = "glass glass-press relative flex min-w-0 flex-col rounded-2xl border p-3.5 text-left transition-transform active:scale-[0.98]";
+const TILE = "relative flex min-w-0 flex-col rounded-2xl border border-white/[0.08] bg-[hsl(0_0%_6.5%)] p-3.5 text-left transition-transform active:scale-[0.98]";
 
 /** One logo in a round, solid chip so overlapping chips never show through each other. */
 function LogoChip({ id, name, z, large }: { id: string; name: string; z: number; large?: boolean }) {

@@ -38,7 +38,7 @@ export function PhotoViewer({ open, onOpenChange, src, name, subtitle, actions }
         >
           <div className="relative z-10 flex items-center gap-3 px-4 pb-3 pt-[max(env(safe-area-inset-top),16px)]">
             <DialogPrimitive.Close
-              className="glass-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-white transition active:scale-95"
+              className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 text-white transition active:scale-95"
               aria-label="Close"
             >
               <X className="h-5 w-5" />

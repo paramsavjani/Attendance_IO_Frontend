@@ -133,7 +133,7 @@ export function CreatePollForm({
                     onClick={() => setSubjectId(s.id)}
                     className={cn(
                       "flex w-full items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left text-sm transition-colors",
-                      active ? "glass-btn border-foreground font-semibold" : "border-border text-foreground/80",
+                      active ? "border-foreground bg-secondary/60 font-semibold" : "border-border text-foreground/80",
                     )}
                   >
                     <span className="h-2.5 w-2.5 flex-shrink-0 rounded-full" style={{ backgroundColor: `hsl(${s.color})` }} />
@@ -168,7 +168,7 @@ export function CreatePollForm({
                   key={starter.label}
                   type="button"
                   onClick={() => applyStarter(starter)}
-                  className="glass-btn rounded-full px-2.5 py-1 text-[11px] font-medium text-foreground/80 transition-colors"
+                  className="rounded-full bg-secondary/70 px-2.5 py-1 text-[11px] font-medium text-foreground/80 transition-colors active:bg-secondary"
                 >
                   {starter.label}
                 </button>
@@ -272,7 +272,7 @@ export function CreatePollForm({
           type="button"
           onClick={submit}
           disabled={Boolean(problem) || limitReached || submitting}
-          className="glass-btn is-strong text-white flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-sm font-semibold transition-opacity active:scale-[0.99] disabled:opacity-40"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-sm font-semibold text-background transition-opacity active:scale-[0.99] disabled:opacity-40"
         >
           {submitting && <Loader2 className="h-4 w-4 animate-spin" />}
           {limitReached ? `You've asked ${dailyLimit} polls today` : problem ?? "Post poll"}
