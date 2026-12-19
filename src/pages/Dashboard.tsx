@@ -1769,8 +1769,8 @@ export default function Dashboard() {
                                   className={cn(
                                     "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
                                     status === 'present'
-                                      ? "glass-btn is-success text-white"
-                                      : "glass-btn disabled:opacity-40"
+                                      ? "bg-emerald-500 text-white"
+                                      : "bg-secondary disabled:opacity-40"
                                   )}
                                 >
                                   {isSaving && savingState?.action === 'present' ? (
@@ -1795,8 +1795,8 @@ export default function Dashboard() {
                                   className={cn(
                                     "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
                                     status === 'absent'
-                                      ? "glass-btn is-danger text-white"
-                                      : "glass-btn disabled:opacity-40"
+                                      ? "bg-destructive text-white"
+                                      : "bg-secondary disabled:opacity-40"
                                   )}
                                 >
                                   {isSaving && savingState?.action === 'absent' ? (
@@ -1838,8 +1838,8 @@ export default function Dashboard() {
                                     className={cn(
                                       "h-7 w-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center",
                                       status === 'cancelled'
-                                        ? "glass-btn is-on text-white"
-                                        : "glass-btn"
+                                        ? "bg-muted-foreground text-white"
+                                        : "bg-secondary"
                                     )}
                                     title="Cancelled"
                                   >
