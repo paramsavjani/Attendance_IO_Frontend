@@ -170,7 +170,7 @@ export function WidgetLaunchPopup({ open, onClose }: WidgetLaunchPopupProps) {
 
         <div className="flex flex-col gap-1 p-4">
           {canPin === false ? (
-            <ol className="space-y-2 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3 text-left text-[12.5px]">
+            <ol className="glass space-y-2 rounded-2xl border p-3 text-left text-[12.5px]">
               {[
                 "Long-press an empty spot on your home screen",
                 "Tap Widgets",
@@ -188,7 +188,7 @@ export function WidgetLaunchPopup({ open, onClose }: WidgetLaunchPopupProps) {
             <button
               type="button"
               onClick={add}
-              className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-foreground text-[15px] font-semibold text-background shadow-lg transition-transform active:scale-[0.98]"
+              className="glass-btn is-strong text-white flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[15px] font-semibold transition-transform active:scale-[0.98]"
             >
               <Plus className="h-[18px] w-[18px] stroke-[2.5]" />
               Add to home screen

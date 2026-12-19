@@ -266,7 +266,7 @@ function ListView() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Company, role or student"
-                  className="h-11 w-full rounded-2xl border border-white/[0.08] bg-white/[0.035] pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-violet-400/40"
+                  className="glass-input h-11 w-full rounded-2xl border pl-10 pr-9 text-[14px] text-white outline-none placeholder:text-white/35 focus:border-violet-400/40"
                 />
                 {query && (
                   <button type="button" onClick={() => setQuery("")} aria-label="Clear" className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-white/45">
@@ -274,7 +274,7 @@ function ListView() {
                   </button>
                 )}
               </div>
-              <button type="button" onClick={nextSort} aria-label={`Sort: ${SORTS.find((x) => x.key === sort)?.label}`} className="flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] px-3 text-[12px] font-medium text-white/70 active:scale-95">
+              <button type="button" onClick={nextSort} aria-label={`Sort: ${SORTS.find((x) => x.key === sort)?.label}`} className="glass-btn flex h-11 shrink-0 items-center gap-1.5 rounded-2xl border px-3 text-[12px] font-medium text-white/70 active:scale-95">
                 <ArrowDownWideNarrow className="h-4 w-4" />
                 {SORTS.find((x) => x.key === sort)?.label}
               </button>
@@ -290,7 +290,7 @@ function ListView() {
                   }}
                   className={cn(
                     "shrink-0 rounded-full px-3 py-1.5 text-[12px] font-medium transition-colors",
-                    filter === f.key ? "bg-white text-black" : "border border-white/[0.08] bg-white/[0.035] text-white/60",
+                    filter === f.key ? "glass-btn is-on border text-white" : "glass-btn border text-white/60",
                   )}
                 >
                   {f.label}

@@ -6,7 +6,7 @@ import { companyLogo } from "@/lib/companyLogos";
 
 /** Building blocks shared by the placements pages (season list, company page, interview experiences). */
 
-export const card = "overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.035]";
+export const card = "glass overflow-hidden rounded-2xl border";
 export const label = "px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/40";
 
 export function PageHeader({ title, subtitle, onBack }: { title: string; subtitle?: string; onBack: () => void }) {
@@ -27,7 +27,7 @@ export function BackButton({ onClick }: { onClick: () => void }) {
       type="button"
       onClick={onClick}
       aria-label="Back"
-      className="shrink-0 rounded-xl border border-white/[0.08] bg-white/[0.035] p-2 transition-colors active:bg-white/[0.08]"
+      className="glass-btn shrink-0 rounded-xl border p-2 transition-colors"
     >
       <ChevronLeft className="h-5 w-5" />
     </button>

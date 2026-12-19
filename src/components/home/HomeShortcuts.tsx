@@ -14,7 +14,7 @@ interface HomeShortcutsProps {
 }
 
 const tile =
-  "flex h-12 min-w-0 items-center gap-2 rounded-xl border border-border/70 bg-card px-2 text-left shadow-sm transition-transform active:scale-[0.98]";
+  "glass glass-press flex h-12 min-w-0 items-center gap-2 rounded-xl border px-2 text-left transition-transform active:scale-[0.98]";
 
 /**
  * The shortcuts on the home screen: this season's placements on the left, course reviews on the

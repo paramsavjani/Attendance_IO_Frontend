@@ -76,7 +76,7 @@ export function FeedbackComposer({
 
   return (
     <Dialog open={open} onOpenChange={(v) => !sending && onOpenChange(v)}>
-      <DialogContent className="max-h-[92svh] max-w-[92vw] overflow-y-auto rounded-[28px] border border-white/10 bg-card p-0 sm:max-w-md [&>button]:hidden">
+      <DialogContent className="max-h-[92svh] max-w-[92vw] overflow-y-auto rounded-[28px] border p-0 sm:max-w-md [&>button]:hidden">
         <div className="px-5 pt-6">
           <DialogTitle className="text-[19px] font-semibold tracking-tight">Send feedback</DialogTitle>
           <DialogDescription className="mt-1 text-[12.5px] leading-relaxed text-muted-foreground">
@@ -96,7 +96,7 @@ export function FeedbackComposer({
                 aria-pressed={active}
                 className={cn(
                   "flex flex-col items-center gap-1.5 rounded-2xl border px-2 py-3 transition-all active:scale-[0.97]",
-                  active ? "border-transparent ring-1 " + k.tone : "border-white/[0.07] bg-white/[0.03] text-white/50"
+                  active ? "border-transparent ring-1 " + k.tone : "glass-btn text-white/50"
                 )}
               >
                 <k.icon className="h-5 w-5" />
@@ -115,7 +115,7 @@ export function FeedbackComposer({
               maxLength={100}
               disabled={sending}
               placeholder={placeholder.title}
-              className="h-11 rounded-xl border-white/10 bg-white/[0.03] placeholder:text-white/25"
+              className="glass-input h-11 rounded-xl placeholder:text-white/25"
             />
             {title.length > 80 && <p className="mt-1 text-right text-[10.5px] tabular-nums text-white/40">{title.length}/100</p>}
           </div>
@@ -127,7 +127,7 @@ export function FeedbackComposer({
               rows={4}
               disabled={sending}
               placeholder={placeholder.body}
-              className="resize-none rounded-xl border-white/10 bg-white/[0.03] placeholder:text-white/25"
+              className="glass-input resize-none rounded-xl placeholder:text-white/25"
             />
             {body.length > 400 && <p className="mt-1 text-right text-[10.5px] tabular-nums text-white/40">{body.length}/500</p>}
           </div>
@@ -146,7 +146,7 @@ export function FeedbackComposer({
             type="button"
             onClick={send}
             disabled={sending || !ready}
-            className="flex min-h-[46px] flex-[1.4] items-center justify-center gap-2 rounded-2xl bg-primary text-[14px] font-semibold text-primary-foreground active:scale-[0.99] disabled:opacity-40"
+            className="glass-btn is-primary flex min-h-[46px] flex-[1.4] items-center justify-center gap-2 rounded-2xl text-[14px] font-semibold text-primary-foreground active:scale-[0.99] disabled:opacity-40"
           >
             <Send className="h-4 w-4" />
             {sending ? "Sending…" : "Send"}

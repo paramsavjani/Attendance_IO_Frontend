@@ -99,13 +99,13 @@ export function NewContributorWelcome() {
               target="_blank"
               rel="noopener noreferrer"
               onClick={close}
-              className="flex h-11 items-center justify-center gap-2 rounded-xl bg-foreground text-sm font-semibold text-background active:opacity-80"
+              className="glass-btn is-strong text-white flex h-11 items-center justify-center gap-2 rounded-xl text-sm font-semibold active:opacity-80"
             >
               <Github className="h-4 w-4" /> See their GitHub
             </a>
           )}
           {/* Invite whoever is reading to join in */}
-          <div className="mt-2 rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3 text-center">
+          <div className="glass mt-2 rounded-2xl border p-3 text-center">
             <p className="text-[13px] font-semibold text-foreground">Want to contribute too?</p>
             <p className="mt-0.5 text-[11.5px] text-muted-foreground">Attendance IO is open source. Pick a repo and send a pull request.</p>
             <div className="mt-2.5 grid grid-cols-2 gap-2">
@@ -119,7 +119,7 @@ export function NewContributorWelcome() {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={close}
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.04] text-[12.5px] font-medium text-foreground active:bg-white/[0.08]"
+                  className="glass flex h-9 items-center justify-center gap-1.5 rounded-xl border text-[12.5px] font-medium text-foreground"
                 >
                   <Github className="h-3.5 w-3.5" /> {repo.label}
                 </a>

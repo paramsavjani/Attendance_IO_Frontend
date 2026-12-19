@@ -1389,7 +1389,7 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
-                <button className="p-2 rounded-lg bg-secondary/50 transition-colors">
+                <button className="glass-btn p-2 rounded-lg transition-colors">
                   <CalendarSearch className="w-4 h-4 text-muted-foreground" />
                 </button>
               </PopoverTrigger>
@@ -1406,7 +1406,7 @@ export default function Dashboard() {
             {!isSelectedToday && (
               <button
                 onClick={goToToday}
-                className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="glass-btn is-primary h-9 px-3 rounded-lg text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
               >
                 <Sun className="w-3.5 h-3.5" />
                 Today
@@ -1425,7 +1425,7 @@ export default function Dashboard() {
             onTouchMove={swipeHandlers.onTouchMove}
             onTouchEnd={swipeHandlers.onTouchEnd}
           >
-            <div className="flex items-center justify-between gap-1 bg-secondary/30 dark:bg-neutral-800/30 rounded-full px-1 py-0.5">
+            <div className="flex items-center justify-between gap-1 glass rounded-full px-1 py-0.5">
               <button
                 onClick={() => navigateDate("prev")}
                 className="w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
@@ -1449,7 +1449,7 @@ export default function Dashboard() {
                 {!isBeforeStartDate && (
                   <button
                     onClick={() => setAddClassDialogOpen(true)}
-                    className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 bg-neutral-900/80 dark:bg-neutral-900/80 text-white border border-neutral-700/50 dark:border-neutral-500/30 backdrop-blur-md hover:bg-neutral-800/90 dark:hover:bg-neutral-800/90 active:scale-[0.98] transition-all shadow-lg hover:shadow-xl font-medium text-xs"
+                    className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn text-white border active:scale-[0.98] transition-all font-medium text-xs"
                     title="Add a class"
                   >
                     <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
@@ -1682,15 +1682,14 @@ export default function Dashboard() {
                           {/* Content */}
                           <div className="flex-1 min-w-0 py-1 relative">
                             <div className={cn(
-                              "bg-card rounded-lg p-2 h-full transition-all relative overflow-hidden",
+                              "glass rounded-lg p-2 h-full transition-all relative overflow-hidden",
                               status === 'cancelled'
-                                ? "border border-dashed border-muted-foreground/30 bg-muted/30"
+                                ? "border border-dashed"
                                 : isCurrent
-                                  ? "border-2 border-primary/50 shadow-[0_0_20px_rgba(99,102,241,0.15)]"
+                                  ? "is-current border"
                                   : needsAttention
-                                    ? "border border-red-500/30 bg-gradient-to-br from-red-500/5 to-transparent shadow-[0_4px_20px_-4px_rgba(239,68,68,0.1)] relative group"
-
-                                    : "border border-border"
+                                    ? "is-alert border"
+                                    : "border"
                             )}>
                               {/* Subject info */}
                               <div className={cn(
@@ -1769,8 +1768,8 @@ export default function Dashboard() {
                                   className={cn(
                                     "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
                                     status === 'present'
-                                      ? "bg-emerald-500 text-white"
-                                      : "bg-secondary disabled:opacity-40"
+                                      ? "glass-btn is-success text-white"
+                                      : "glass-btn disabled:opacity-40"
                                   )}
                                 >
                                   {isSaving && savingState?.action === 'present' ? (
@@ -1795,8 +1794,8 @@ export default function Dashboard() {
                                   className={cn(
                                     "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
                                     status === 'absent'
-                                      ? "bg-destructive text-white"
-                                      : "bg-secondary disabled:opacity-40"
+                                      ? "glass-btn is-danger text-white"
+                                      : "glass-btn disabled:opacity-40"
                                   )}
                                 >
                                   {isSaving && savingState?.action === 'absent' ? (
@@ -1838,8 +1837,8 @@ export default function Dashboard() {
                                     className={cn(
                                       "h-7 w-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center",
                                       status === 'cancelled'
-                                        ? "bg-muted-foreground text-white"
-                                        : "bg-secondary"
+                                        ? "glass-btn is-on text-white"
+                                        : "glass-btn"
                                     )}
                                     title="Cancelled"
                                   >
@@ -1961,7 +1960,7 @@ export default function Dashboard() {
                       <PopoverTrigger asChild>
                         <button
                           type="button"
-                          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-muted-foreground transition-colors hover:text-foreground"
+                          className="glass-btn flex h-11 w-11 shrink-0 items-center justify-center rounded-full border text-muted-foreground transition-colors"
                           aria-label="How subject attendance is calculated"
                         >
                           <Info className="w-4 h-4" />
@@ -2030,7 +2029,7 @@ export default function Dashboard() {
                 <button
                   type="button"
                   onClick={() => setLeavePlannerOpen(true)}
-                  className="w-full flex items-center gap-3 rounded-2xl border border-border bg-card px-3 py-2.5 text-left transition-colors active:bg-muted/60"
+                  className="glass glass-press w-full flex items-center gap-3 rounded-2xl border px-3 py-2.5 text-left transition-colors"
                 >
                   <span className="w-9 h-9 rounded-xl bg-primary/15 flex items-center justify-center flex-shrink-0">
                     <Plane className="w-4 h-4 text-primary" />
@@ -2245,7 +2244,7 @@ export default function Dashboard() {
                 <button
                   key={subject.id}
                   onClick={() => handleAddClass(subject.id)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-secondary/50 hover:bg-secondary border border-border transition-all text-left"
+                  className="glass glass-press w-full flex items-center gap-3 px-4 py-3 rounded-lg border transition-all text-left"
                 >
                   <div
                     className="w-3 h-3 rounded-full flex-shrink-0"

@@ -63,7 +63,7 @@ export function PollActionDialogs({
                 onClick={() => setReportReason(r.value)}
                 className={cn(
                   "flex w-full flex-col rounded-xl border px-3 py-2 text-left transition-colors",
-                  reportReason === r.value ? "border-foreground bg-secondary/60" : "border-border",
+                  reportReason === r.value ? "glass-btn border-foreground" : "border-border",
                 )}
               >
                 <span className="text-sm font-semibold">{r.label}</span>
@@ -74,7 +74,7 @@ export function PollActionDialogs({
           <AlertDialogFooter className="flex-row gap-2">
             <AlertDialogCancel className="mt-0 flex-1">Cancel</AlertDialogCancel>
             <AlertDialogAction
-              className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="flex-1 is-danger text-destructive-foreground"
               onClick={() => reporting && onReport(reporting, reportReason)}
             >
               Report
@@ -95,7 +95,7 @@ export function PollActionDialogs({
           <AlertDialogFooter className="flex-row gap-2">
             <AlertDialogCancel className="mt-0 flex-1">Keep</AlertDialogCancel>
             <AlertDialogAction
-              className="flex-1 bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              className="flex-1 is-danger text-destructive-foreground"
               onClick={() => deleting && onDelete(deleting)}
             >
               Delete

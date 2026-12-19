@@ -151,7 +151,7 @@ export default function AssistantGuide() {
         </p>
 
         {DOMAINS.map((d) => (
-          <section key={d.title} className="rounded-2xl border border-border bg-card p-3.5">
+          <section key={d.title} className="glass rounded-2xl border p-3.5">
             <div className="flex items-start gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                 <d.icon className="h-[18px] w-[18px]" />

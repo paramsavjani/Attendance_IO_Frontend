@@ -84,7 +84,7 @@ export function PollCard({
   return (
     <article
       className={cn(
-        "relative overflow-hidden rounded-2xl border border-border/70 bg-card p-3.5 shadow-sm",
+        "glass relative overflow-hidden rounded-2xl border p-3.5",
         poll.hidden && "opacity-80",
         className,
       )}
@@ -332,7 +332,7 @@ export function PollCard({
                 type="button"
                 disabled={draft.length === 0 || isVoting || (editing && sameAsBallot)}
                 onClick={submitDraft}
-                className="h-7 rounded-full bg-foreground px-3 text-xs font-semibold text-background transition-opacity disabled:opacity-40"
+                className="glass-btn is-strong text-white h-7 rounded-full px-3 text-xs font-semibold transition-opacity disabled:opacity-40"
               >
                 {hasVoted ? "Update vote" : "Vote"}
               </button>

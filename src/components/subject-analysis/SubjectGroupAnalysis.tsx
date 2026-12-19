@@ -191,7 +191,7 @@ function GroupRow({
   onToggle: () => void;
 }) {
   return (
-    <div className="rounded-2xl bg-card border border-border px-4 py-3">
+    <div className="glass rounded-2xl border px-4 py-3">
       <button onClick={onToggle} className="w-full text-left">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
@@ -257,7 +257,7 @@ export function LevelAnalysis({ subjects }: { subjects: GroupableSubject[] }) {
 
   return (
     <div className="space-y-2.5">
-      <div className="rounded-2xl bg-card border border-border p-4">
+      <div className="glass rounded-2xl border p-4">
         <h3 className="font-semibold text-sm">Average by Course Level</h3>
         <p className="text-xs text-muted-foreground mb-3">
           First digit of the code (1xx → {levelLabel(last.key)}) · weighted by students

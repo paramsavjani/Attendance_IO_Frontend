@@ -141,7 +141,7 @@ export function WidgetsSheet({ open, onOpenChange, intro = false }: WidgetsSheet
                     <button
                       type="button"
                       onClick={() => add(w.kind)}
-                      className="flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background active:scale-[0.97]"
+                      className="glass-btn is-strong text-white flex h-9 flex-shrink-0 items-center gap-1.5 rounded-full px-3.5 text-xs font-semibold active:scale-[0.97]"
                     >
                       {placed > 0 ? <Check className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5 stroke-[2.5]" />}
                       {placed > 0 ? "Add another" : "Add"}

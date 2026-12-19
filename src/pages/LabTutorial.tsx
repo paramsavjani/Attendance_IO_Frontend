@@ -259,7 +259,7 @@ export default function LabTutorial() {
                 <div className="flex items-center gap-2">
                     <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
                         <PopoverTrigger asChild>
-                            <button className="p-2 rounded-lg bg-secondary/50 transition-colors">
+                            <button className="glass-btn p-2 rounded-lg transition-colors">
                                 <CalendarSearch className="w-4 h-4 text-muted-foreground" />
                             </button>
                         </PopoverTrigger>
@@ -276,7 +276,7 @@ export default function LabTutorial() {
                     {!isSelectedToday && (
                         <button
                             onClick={goToToday}
-                            className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
+                            className="glass-btn is-primary h-9 px-3 rounded-lg text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
                         >
                             <Sun className="w-3.5 h-3.5" />
                             Today
@@ -292,7 +292,7 @@ export default function LabTutorial() {
                     onTouchMove={swipeHandlers.onTouchMove}
                     onTouchEnd={swipeHandlers.onTouchEnd}
                 >
-                    <div className="flex items-center justify-between bg-secondary/30 rounded-full px-1 py-0">
+                    <div className="flex items-center justify-between glass rounded-full px-1 py-0">
                         <button
                             onClick={() => navigateDate("prev")}
                             className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"

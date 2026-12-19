@@ -149,7 +149,7 @@ export function PhotoCropper({ file, saving, onCancel, onSave }: PhotoCropperPro
               type="button"
               onClick={save}
               disabled={!image || saving}
-              className="flex h-10 min-w-[64px] items-center justify-center rounded-full bg-primary px-4 text-[15px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
+              className="glass-btn is-primary flex h-10 min-w-[64px] items-center justify-center rounded-full px-4 text-[15px] font-semibold text-white transition active:scale-95 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save"}
             </button>

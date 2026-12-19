@@ -21,7 +21,7 @@ export function AttendanceSummary({
   const overallPercentage = totalClasses > 0 ? (totalPresent / totalClasses) * 100 : 0;
 
   return (
-    <div className="bg-card border border-border rounded-xl p-4 space-y-4">
+    <div className="glass border rounded-xl p-4 space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-lg font-bold">Overall Attendance</h2>
         <div className="flex items-center gap-2">

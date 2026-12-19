@@ -83,7 +83,7 @@ export function ContributorsSection({ className }: ContributorsSectionProps) {
     const shown = expanded ? people : people.slice(0, INITIAL_DISPLAY_COUNT);
     const hidden = people.length - shown.length;
     return (
-      <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3">
+      <div className="glass rounded-2xl border p-3">
         <div className="mb-2.5 flex items-center gap-2.5">
           <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg [&>svg]:h-4 [&>svg]:w-4", tone.tile)}>{icon}</span>
           <div className="min-w-0 flex-1">

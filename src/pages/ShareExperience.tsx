@@ -36,7 +36,7 @@ Technical 1: what they asked, how it went
 Tips: what you would do differently`;
 
 const input =
-  "h-11 w-full rounded-xl border border-white/[0.08] bg-white/[0.035] px-3.5 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-sky-400/40";
+  "glass-input h-11 w-full rounded-xl border px-3.5 text-[14px] text-white outline-none placeholder:text-white/30 focus:border-sky-400/40";
 
 /** Choice chips in one row; the selected one is filled. */
 function Choice<T extends string>({ options, value, onChange }: { options: readonly T[]; value: T; onChange: (v: T) => void }) {
@@ -49,7 +49,7 @@ function Choice<T extends string>({ options, value, onChange }: { options: reado
           onClick={() => onChange(o)}
           className={cn(
             "h-9 flex-1 rounded-xl border text-[12.5px] font-medium transition-colors",
-            value === o ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/70 active:bg-white/[0.08]",
+            value === o ? "glass-btn is-on text-white" : "glass-btn text-white/70",
           )}
         >
           {o}
@@ -230,7 +230,7 @@ export default function ShareExperience() {
             We&apos;ll check your {sent.company} experience and publish it {sent.showName ? "with your name and roll number" : "without your name"}.
           </p>
           <div className="mt-5 flex gap-2">
-            <button type="button" onClick={() => navigate("/placements/experiences")} className="h-11 flex-1 rounded-xl border border-white/[0.08] bg-white/[0.035] text-[13.5px] font-medium active:bg-white/[0.08]">
+            <button type="button" onClick={() => navigate("/placements/experiences")} className="glass-btn h-11 flex-1 rounded-xl border text-[13.5px] font-medium">
               Read experiences
             </button>
             <button
@@ -248,7 +248,7 @@ export default function ShareExperience() {
                 setFile(null);
                 setShowName(null);
               }}
-              className="h-11 flex-1 rounded-xl bg-white text-[13.5px] font-semibold text-black active:scale-[0.99]"
+              className="glass-btn is-strong text-white h-11 flex-1 rounded-xl text-[13.5px] font-semibold active:scale-[0.99]"
             >
               {nextUp ? `Share ${nextUp.company}` : "Share another"}
             </button>
@@ -328,7 +328,7 @@ export default function ShareExperience() {
                     onClick={() => setRole(role === r ? "" : r)}
                     className={cn(
                       "h-8 max-w-full truncate rounded-lg border px-2.5 text-[12px] font-medium transition-colors",
-                      role === r ? "border-white bg-white text-black" : "border-white/[0.08] bg-white/[0.035] text-white/70 active:bg-white/[0.08]",
+                      role === r ? "glass-btn is-on text-white" : "glass-btn text-white/70",
                     )}
                   >
                     {r}
@@ -354,7 +354,7 @@ export default function ShareExperience() {
 
           <section className="space-y-2">
             <p className={label}>Your experience</p>
-            <div className="grid grid-cols-3 gap-1 rounded-xl border border-white/[0.08] bg-white/[0.035] p-1">
+            <div className="glass grid grid-cols-3 gap-1 rounded-xl border p-1">
               {FORMATS.map(({ id, label: text, Icon }) => (
                 <button
                   key={id}
@@ -388,7 +388,7 @@ export default function ShareExperience() {
                   onChange={(e) => setText(e.target.value)}
                   placeholder={TEMPLATE}
                   rows={11}
-                  className="w-full resize-y rounded-xl border border-white/[0.08] bg-white/[0.035] px-3.5 py-3 text-[13.5px] leading-relaxed text-white outline-none placeholder:text-white/25 focus:border-sky-400/40"
+                  className="glass-input w-full resize-y rounded-xl border px-3.5 py-3 text-[13.5px] leading-relaxed text-white outline-none placeholder:text-white/25 focus:border-sky-400/40"
                 />
                 <p className={cn("px-1 text-right text-[11px] tabular-nums", text.trim().length >= MIN_TEXT ? "text-white/35" : "text-white/45")}>
                   {text.trim().length < MIN_TEXT ? `${MIN_TEXT - text.trim().length} more characters` : `${text.trim().length} characters`} · Markdown works
@@ -471,7 +471,7 @@ export default function ShareExperience() {
             disabled={sending}
             className={cn(
               "flex h-12 w-full items-center justify-center gap-2 rounded-2xl text-[14.5px] font-semibold transition-transform active:scale-[0.99]",
-              problem ? "bg-white/[0.08] text-white/45" : "bg-white text-black",
+              problem ? "glass-btn text-white/45" : "glass-btn is-on text-white",
             )}
           >
             {sending && <Loader2 className="h-4 w-4 animate-spin" />}

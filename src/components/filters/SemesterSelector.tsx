@@ -49,7 +49,7 @@ export function SemesterSelector({
       <PopoverTrigger asChild>
         <button
           className={cn(
-            "flex items-center gap-2 px-3 py-2 rounded-lg bg-card border border-border text-sm font-medium transition-colors hover:bg-muted",
+            "glass-btn flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-colors",
             className
           )}
         >
@@ -60,7 +60,7 @@ export function SemesterSelector({
           <ChevronDown className="w-4 h-4 text-muted-foreground shrink-0" />
         </button>
       </PopoverTrigger>
-      <PopoverContent className="w-56 p-2 bg-card border-border" align="end">
+      <PopoverContent className="w-56 p-2" align="end">
         {/* Search input */}
         <div className="relative mb-2">
           <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

@@ -180,7 +180,7 @@ export function GitHubContributors() {
   if (people.length === 0) return null;
 
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+    <div className="glass rounded-2xl border p-3.5">
       <div className="mb-3.5 flex items-center justify-between gap-2">
         <div className="min-w-0">
           <p className="text-[13px] font-semibold leading-tight text-foreground">Code contributors</p>
@@ -192,7 +192,7 @@ export function GitHubContributors() {
           href={REPO_URL}
           target="_blank"
           rel="noopener noreferrer"
-          className="flex shrink-0 items-center gap-1 rounded-full border border-white/[0.1] bg-white/[0.04] px-2.5 py-1 text-[11px] font-medium text-muted-foreground active:bg-white/[0.08]"
+          className="glass flex shrink-0 items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-medium text-muted-foreground"
         >
           <Github className="h-3 w-3" /> Repo
         </a>

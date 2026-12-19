@@ -103,7 +103,7 @@ export function UpdateDialog({
           )}
           <AlertDialogAction
             onClick={handleUpdate}
-            className="w-full sm:w-auto order-1 sm:order-2 flex items-center justify-center gap-2 bg-foreground hover:bg-foreground/90 text-background font-semibold shadow-lg hover:shadow-xl transition-all duration-200"
+            className="glass-btn is-on text-white w-full sm:w-auto order-1 sm:order-2 flex items-center justify-center gap-2 font-semibold transition-all duration-200"
           >
             <GooglePlayIcon className="w-5 h-5" />
             <span>Update from Google Play</span>

@@ -529,7 +529,7 @@ export default function Profile() {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/[0.07] text-[14px] font-semibold text-red-400 transition-colors active:bg-red-500/15 touch-manipulation"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border glass is-alert text-[14px] font-semibold text-red-400 active:brightness-125 touch-manipulation"
         >
           <LogOut className="h-4 w-4" />
           Log out
@@ -705,7 +705,7 @@ export default function Profile() {
                         </span>
                         <button
                           onClick={() => handleEditClassroomLocation(subject.id, currentValue)}
-                          className="h-8 px-2.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                          className="glass-btn h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground transition-colors flex items-center gap-1"
                         >
                           <Edit className="w-3 h-3" />
                         </button>
@@ -824,7 +824,7 @@ export default function Profile() {
                         </span>
                         <button
                           onClick={() => handleEditCriteria(subject.id, currentValue)}
-                          className="h-8 px-2.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                          className="glass-btn h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground transition-colors flex items-center gap-1"
                         >
                           <Edit className="w-3 h-3" />
                         </button>

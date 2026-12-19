@@ -74,7 +74,7 @@ export default function DailyAttendance() {
     <AppLayout>
       <div className="space-y-4">
         {/* Date Picker */}
-        <div className="flex items-center justify-between bg-card rounded-2xl p-3 border border-border">
+        <div className="glass flex items-center justify-between rounded-2xl p-3 border">
           <button
             onClick={() => navigateDate("prev")}
             className="p-2 hover:bg-muted rounded-xl transition-colors"

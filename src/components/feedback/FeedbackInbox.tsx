@@ -22,7 +22,7 @@ export function FeedbackInbox({
 }) {
   if (loading) {
     return (
-      <div className="overflow-hidden rounded-2xl border border-border bg-card">
+      <div className="glass overflow-hidden rounded-2xl border">
         {[0, 1, 2].map((i) => (
           <div key={i} className="flex items-start gap-3 border-b border-white/[0.06] p-4 last:border-0">
             <Skeleton className="h-10 w-10 shrink-0 rounded-xl bg-white/[0.06]" />
@@ -49,7 +49,7 @@ export function FeedbackInbox({
         <button
           type="button"
           onClick={onCompose}
-          className="mt-6 flex min-h-[46px] items-center gap-2 rounded-xl bg-primary px-5 text-[14px] font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 active:scale-[0.98]"
+          className="glass-btn is-primary mt-6 flex min-h-[46px] items-center gap-2 rounded-xl px-5 text-[14px] font-semibold text-primary-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 active:scale-[0.98]"
         >
           <SquarePen className="h-4 w-4" />
           Send feedback
@@ -71,7 +71,7 @@ export function FeedbackInbox({
       {rest.length > 0 && (
         <section aria-label={fresh.length > 0 ? "Earlier" : "Your messages"}>
           {fresh.length > 0 && <h2 className="mb-2 mt-2 px-1 text-[13px] font-medium text-muted-foreground">Earlier</h2>}
-          <ul className="overflow-hidden rounded-2xl border border-border bg-card">
+          <ul className="glass overflow-hidden rounded-2xl border">
             {rest.map((item) => (
               <li key={item.id} className="border-b border-white/[0.06] last:border-0">
                 <InboxRow item={item} onOpen={() => onOpen(item.id)} />

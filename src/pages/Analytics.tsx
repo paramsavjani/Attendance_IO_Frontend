@@ -106,7 +106,7 @@ function SubjectListSection({ subjects }: { subjects: SubjectEntry[] }) {
           placeholder="Search subjects..."
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          className="pl-9 bg-card border-border"
+          className="glass-input pl-9"
         />
       </div>
 
@@ -121,7 +121,7 @@ function SubjectListSection({ subjects }: { subjects: SubjectEntry[] }) {
             <button
               key={subject.subjectId}
               onClick={() => navigate(`/subject-analysis/${subject.subjectCode}`)}
-              className="w-full text-left rounded-2xl bg-card border border-border px-4 py-3 active:scale-[0.98]"
+              className="glass glass-press w-full text-left rounded-2xl border px-4 py-3 active:scale-[0.98]"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex-1 min-w-0">
@@ -219,7 +219,7 @@ function GeneralOverview() {
 
       {/* Quick Stats Grid */}
       <div className="grid grid-cols-2 gap-3">
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground">Total Students</span>
             <Users className="w-4 h-4 text-muted-foreground" />
@@ -228,7 +228,7 @@ function GeneralOverview() {
           <p className="text-xs text-muted-foreground">Across {stats.totalSubjects} subjects</p>
         </div>
 
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground">Average</span>
             <TrendingUp className="w-4 h-4 text-muted-foreground" />
@@ -252,7 +252,7 @@ function GeneralOverview() {
           </div>
         </div>
 
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground">Above 70%</span>
             <CheckCircle className="w-4 h-4 text-success" />
@@ -263,7 +263,7 @@ function GeneralOverview() {
           </p>
         </div>
 
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <div className="flex items-center justify-between mb-2">
             <span className="text-xs text-muted-foreground">Below 60%</span>
             <AlertTriangle className="w-4 h-4 text-destructive" />
@@ -277,7 +277,7 @@ function GeneralOverview() {
 
       {/* Distribution Pie Chart */}
       {stats.distribution.length > 0 && (
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <h3 className="font-semibold mb-1">Attendance Distribution</h3>
           <p className="text-xs text-muted-foreground mb-4">Students by attendance ranges</p>
 
@@ -314,7 +314,7 @@ function GeneralOverview() {
 
       {/* Range Bar Chart */}
       {stats.ranges.length > 0 && (
-        <div className="bg-card rounded-xl p-4 border border-border">
+        <div className="glass rounded-xl p-4 border">
           <h3 className="font-semibold mb-1">Attendance Range Distribution</h3>
           <p className="text-xs text-muted-foreground mb-4">Histogram of student percentages</p>
 

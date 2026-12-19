@@ -418,7 +418,7 @@ export function SubjectSelector({
                     "w-full flex items-center gap-2 sm:gap-2.5 p-2 sm:p-2.5 rounded-lg sm:rounded-xl border transition-all text-left",
                     checked
                       ? "bg-primary/10 border-primary/30"
-                      : "bg-card border-border hover:bg-muted/50 active:scale-[0.98]"
+                      : "glass glass-press active:scale-[0.98]"
                   )}
                 >
                   <div

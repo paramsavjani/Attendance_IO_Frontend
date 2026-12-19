@@ -283,7 +283,7 @@ export function PlacementInsights({ insights, cardClassName }: { insights: Insig
             else trackPlacements("insights_collapse", {});
           setOpen(!open);
         }}
-        className="flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border border-white/[0.08] bg-white/[0.035] text-[12.5px] font-medium text-white/75 active:scale-[0.99]"
+        className="glass-btn flex h-10 w-full items-center justify-center gap-1.5 rounded-2xl border text-[12.5px] font-medium text-white/75 active:scale-[0.99]"
       >
         {open ? "Show fewer insights" : "Show more insights"}
         <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} />

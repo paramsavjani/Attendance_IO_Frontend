@@ -425,11 +425,125 @@ html.sunrise-active .tab-bar-fade {
   }
 }
 
-@layer utilities {
+@layer components {
+  /* Glass surfaces, the bottom bar's look for everything else: a clear neutral fill, one even hairline all round
+     and a faint glow inside it. Nothing moves behind these, so they skip the costly blur; only .glass-float,
+     which opens over the page, has it. An element with its own border uses that as the hairline. */
+  .glass,
+  .glass-card,
+  .glass-btn,
+  .glass-input,
+  .glass-float {
+    --ring: 1px;
+    border-color: var(--edge);
+    background-color: var(--fill);
+    box-shadow:
+      inset 0 0 0 var(--ring) var(--edge),
+      inset 0 0 var(--glow-size) var(--glow),
+      var(--drop);
+  }
+  .glass,
   .glass-card {
-    @apply bg-card/80 backdrop-blur-xl border border-border/50;
+    --fill: hsl(0 0% 100% / 0.045);
+    --edge: hsl(0 0% 100% / 0.13);
+    --glow: hsl(0 0% 100% / 0.05);
+    --glow-size: 18px;
+    --drop: 0 6px 18px hsl(0 0% 0% / 0.35);
+  }
+  .glass-card {
+    border-width: 1px;
+  }
+  /* A card that asks for attention: attendance under the target */
+  .glass.is-alert {
+    --fill: hsl(0 60% 62% / 0.06);
+    --edge: hsl(0 80% 66% / 0.32);
+    --glow: hsl(0 80% 62% / 0.08);
+  }
+  .glass.is-safe {
+    --fill: hsl(160 84% 45% / 0.07);
+    --edge: hsl(160 70% 55% / 0.28);
+    --glow: hsl(160 84% 45% / 0.1);
+  }
+  .glass.is-current {
+    --fill: hsl(234 30% 80% / 0.06);
+    --edge: hsl(234 89% 74% / 0.6);
+    --glow: hsl(234 80% 70% / 0.1);
+  }
+  .glass-press:active {
+    --fill: hsl(0 0% 100% / 0.09);
   }
 
+  .glass-btn {
+    --fill: hsl(0 0% 100% / 0.075);
+    --edge: hsl(0 0% 100% / 0.17);
+    --glow: hsl(0 0% 100% / 0.08);
+    --glow-size: 10px;
+    --drop: 0 2px 8px hsl(0 0% 0% / 0.3), 0 1px 2px hsl(0 0% 0% / 0.25);
+  }
+  .glass-btn:active {
+    --fill: hsl(0 0% 100% / 0.16);
+  }
+  /* The picked one of a set */
+  .glass-btn.is-on {
+    --fill: hsl(0 0% 100% / 0.2);
+    --edge: hsl(0 0% 100% / 0.42);
+    --glow: hsl(0 0% 100% / 0.14);
+  }
+  /* The main button of a screen */
+  .glass-btn.is-strong {
+    --fill: hsl(0 0% 100% / 0.17);
+    --edge: hsl(0 0% 100% / 0.38);
+    --glow: hsl(0 0% 100% / 0.16);
+    --glow-size: 16px;
+  }
+  .glass-btn.is-primary {
+    --fill: hsl(234 80% 60% / 0.72);
+    --edge: hsl(234 100% 86% / 0.5);
+    --glow: hsl(234 100% 88% / 0.28);
+    --glow-size: 14px;
+  }
+  .glass-btn.is-success {
+    --fill: hsl(160 84% 36% / 0.72);
+    --edge: hsl(155 80% 76% / 0.55);
+    --glow: hsl(155 90% 82% / 0.26);
+  }
+  .glass-btn.is-danger {
+    --fill: hsl(0 72% 50% / 0.7);
+    --edge: hsl(0 100% 84% / 0.5);
+    --glow: hsl(0 100% 86% / 0.26);
+  }
+  .glass-btn:is(.is-on, .is-strong, .is-primary, .is-success, .is-danger):active {
+    filter: brightness(1.15);
+  }
+
+  .glass-input {
+    --fill: hsl(0 0% 100% / 0.035);
+    --edge: hsl(0 0% 100% / 0.13);
+    --glow: hsl(0 0% 100% / 0.045);
+    --glow-size: 12px;
+    --drop: 0 0 #0000;
+  }
+  .glass-input:focus {
+    --edge: hsl(0 0% 100% / 0.32);
+  }
+
+  .glass-float {
+    --fill: hsl(0 0% 8% / 0.84);
+    --edge: hsl(0 0% 100% / 0.16);
+    --glow: hsl(0 0% 100% / 0.05);
+    --glow-size: 24px;
+    --drop: 0 18px 50px hsl(0 0% 0% / 0.6);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .border:is(.glass, .glass-btn, .glass-input, .glass-float),
+  .glass-card {
+    --ring: 0px;
+  }
+}
+
+@layer utilities {
   .text-gradient {
     @apply bg-clip-text text-transparent;
     background-image: var(--gradient-primary);
