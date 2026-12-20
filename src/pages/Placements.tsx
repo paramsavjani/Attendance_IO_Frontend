@@ -27,6 +27,7 @@ import { MonthlyPackageCard } from "@/components/placements/MonthlyPackageCard";
 import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
+import { CompanyTimeline, timelineOf } from "@/components/placements/CompanyTimeline";
 import { PdfViewer } from "@/components/placements/PdfViewer";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
@@ -437,7 +438,7 @@ function ExperiencesEntry({ onOpen }: { onOpen: () => void }) {
 
 // ── One company ──────────────────────────────────────────────────────────────
 
-type Tab = "roles" | "selected" | "interviews" | "files";
+type Tab = "roles" | "selected" | "timeline" | "interviews" | "files";
 
 function CompanyView({ id }: { id: string }) {
   const navigate = useNavigate();
@@ -491,10 +492,12 @@ function CompanyView({ id }: { id: string }) {
   const c = company;
   const files = c.drives.flatMap((d) => (d.jdFiles ?? []).map((f) => ({ ...f, drive: d.title, eventId: d.eventId })));
   const selected = [...c.selections.filter((x) => x.kind === "PPO"), ...c.selections.filter((x) => x.kind !== "PPO")];
+  const timeline = timelineOf(c);
   const tabs: GlassSegment<Tab>[] = [
     { value: "selected", label: "Selected", count: selected.length || undefined },
+    ...(timeline.length ? [{ value: "timeline" as Tab, label: "Timeline" }] : []),
     { value: "roles", label: "Roles" },
-    ...(experiences.length ? [{ value: "interviews" as Tab, label: "Interviews", count: experiences.length }] : []),
+    ...(experiences.length ? [{ value: "interviews" as Tab, label: "Interviews", count: files.length ? undefined : experiences.length }] : []),
     ...(files.length ? [{ value: "files" as Tab, label: "JD files", count: files.length }] : []),
   ];
 
@@ -583,6 +586,8 @@ function CompanyView({ id }: { id: string }) {
         </div>
       )}
 
+      {tab === "timeline" && <CompanyTimeline company={c} steps={timeline} onPhoto={openPhoto} />}
+
       {tab === "selected" &&
         (selected.length === 0 ? (
           c.resultOn ? (
@@ -646,7 +651,7 @@ function CompanyView({ id }: { id: string }) {
 
       <AskAiCard
         title={`Ask the AI about ${c.name}`}
-        detail="Roles, CTC breakdown, rounds and who got selected"
+        detail="Roles, CTC breakdown, dates and who got selected"
         onClick={() => {
           trackPlacements("ask_ai", { companyId: c.id, company: c.name });
           navigate(`/assistant?q=${encodeURIComponent(`Tell me about ${c.name} placements this season: roles, CTC, stipend, CPI cut-off and who got selected`)}`);

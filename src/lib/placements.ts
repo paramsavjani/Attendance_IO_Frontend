@@ -176,6 +176,38 @@ export interface PlacementSelection {
   pictureUrl?: string | null;
 }
 
+/** One dated step of a company's process, from the placement cell's schedule mails. */
+export interface PlacementEvent {
+  stage: "talk" | "test" | "case" | "gd" | "interview" | "process" | string;
+  label: string;
+  date: string;
+  endDate?: string | null;
+  /** As the mail says it: "2:30 PM" or "After the talk". */
+  time?: string | null;
+  venue?: string | null;
+  note?: string | null;
+}
+
+export interface PlacementShortlistStudent {
+  studentId: string;
+  name: string;
+  role?: string | null;
+  pictureUrl?: string | null;
+}
+
+/** The B.Tech students called for one round. */
+export interface PlacementShortlist {
+  round: string;
+  role?: string | null;
+  sharedOn: string;
+  /** Names added to an earlier list for the same round. */
+  extended: boolean;
+  waitlist: boolean;
+  /** Master's students on the same list. */
+  others: number;
+  students: PlacementShortlistStudent[];
+}
+
 export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {
   season: string;
   aliases: string[];
@@ -186,6 +218,9 @@ export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {
   /** Why a declared result has no selections, and when it was announced. */
   resultNote?: string | null;
   resultOn?: string | null;
+  /** Older backends leave these two out. */
+  schedule?: PlacementEvent[];
+  shortlists?: PlacementShortlist[];
   ctcNotes: { role: string | null; ctc: string | null; stipend: string | null; offerType: string | null; notes: string | null }[];
   updatedAt: string | null;
 }
