@@ -6,6 +6,7 @@ import { AppLayout } from "@/components/layout/AppLayout";
 import { format, addDays, subDays, isToday, isBefore, startOfDay, isTomorrow, parseISO, setHours, setMinutes } from "date-fns";
 import { SubjectCard } from "@/components/attendance/SubjectCard";
 import { FinalAttendance } from "@/components/attendance/FinalAttendance";
+import { LabTutorialTab } from "@/components/dashboard/LabTutorialTab";
 import {
   ChevronLeft,
   ChevronRight,
@@ -1864,77 +1865,15 @@ export default function Dashboard() {
           </TabsContent>
 
           <TabsContent value="lab-tutorial" className="mt-4 min-w-0 flex-1 overflow-y-auto overflow-x-hidden space-y-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
-            {enrolledSubjects.length === 0 ? (
-              <div className="text-center py-12">
-                <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
-                  <BookOpen className="w-6 h-6 text-muted-foreground/50" />
-                </div>
-                <p className="font-medium text-sm text-muted-foreground">No subjects enrolled</p>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">Enroll in subjects to see them here</p>
-              </div>
-            ) : (isLoadingLab || isLoadingTutorial || isLoadingLabTutStats) ? (
-              <div className="text-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin mx-auto mb-3 text-muted-foreground" />
-                <p className="text-sm text-muted-foreground">Loading lab & tutorial stats...</p>
-              </div>
-            ) : (
-              (() => {
-                // Get subjects that have lab/tutorial schedules
-                const subjectsWithLabTut = enrolledSubjects.filter((subject) => {
-                  const hasLab = labTimetable.some(slot => slot.subjectId === subject.id && slot.startTime && slot.endTime);
-                  const hasTutorial = tutorialTimetable.some(slot => slot.subjectId === subject.id && slot.startTime && slot.endTime);
-                  return hasLab || hasTutorial;
-                });
-
-                if (subjectsWithLabTut.length === 0) {
-                  return (
-                    <div className="text-center py-12">
-                      <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
-                        <BookOpen className="w-6 h-6 text-muted-foreground/50" />
-                      </div>
-                      <p className="font-medium text-sm text-muted-foreground">No labs or tutorials</p>
-                      <p className="text-xs text-muted-foreground/70 mt-0.5">No subjects have lab or tutorial schedules</p>
-                    </div>
-                  );
-                }
-
-                return subjectsWithLabTut.map((subject) => {
-                  // Get stats from backend
-                  const stats = labTutStats[subject.id] || {
-                    subjectId: subject.id,
-                    present: 0,
-                    absent: 0,
-                    total: 0,
-                    totalUntilEndDate: 0,
-                    percentage: 0,
-                    classesNeeded: 0,
-                    bunkableClasses: 0
-                  };
-
-                  const minRequired = subjectMinAttendance[subject.id] ?? subject.minimumCriteria ?? 75;
-
-                  return (
-                    <SubjectCard
-                      key={subject.id}
-                      name={subject.name}
-                      code={subject.code}
-                      lecturePlace={subject.lecturePlace}
-                      classroomLocation={subject.classroomLocation}
-                      color={subject.color}
-                      present={stats.present}
-                      absent={stats.absent}
-                      total={stats.total}
-                      totalUntilEndDate={stats.totalUntilEndDate}
-                      minRequired={minRequired}
-                      percentage={stats.percentage}
-                      classesNeeded={stats.classesNeeded}
-                      bunkableClasses={stats.bunkableClasses}
-                      onMinChange={(val) => setSubjectMin(subject.id, val)}
-                    />
-                  );
-                });
-              })()
-            )}
+            <LabTutorialTab
+              enrolledSubjects={enrolledSubjects}
+              labTimetable={labTimetable}
+              tutorialTimetable={tutorialTimetable}
+              labTutStats={labTutStats}
+              subjectMinAttendance={subjectMinAttendance}
+              isLoading={isLoadingLab || isLoadingTutorial || isLoadingLabTutStats}
+              onMinChange={setSubjectMin}
+            />
           </TabsContent>
 
           <TabsContent value="subjects" className="-mx-4 mt-2 min-w-0 px-4 flex-1 overflow-y-auto overflow-x-hidden space-y-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
