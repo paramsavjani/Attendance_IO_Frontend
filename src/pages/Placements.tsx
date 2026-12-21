@@ -28,9 +28,11 @@ import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { CompanyTimeline, timelineOf } from "@/components/placements/CompanyTimeline";
+import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PdfViewer } from "@/components/placements/PdfViewer";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
+import { markAllSeen, markSeen, useUnread, useUnreadTotal } from "@/lib/placementUpdates";
 import { cn } from "@/lib/utils";
 import {
   fetchExperiences,
@@ -115,6 +117,7 @@ function ListView() {
   const [filter, setFilter] = useState<string>(returning ? listMemory.filter : "all");
   const [sort, setSort] = useState<SortKey>(returning ? listMemory.sort : "recent");
   const rootRef = useRef<HTMLDivElement>(null);
+  const unread = useUnreadTotal();
 
   useLayoutEffect(() => {
     if (!returning || !listMemory.scrollTop) return;
@@ -301,6 +304,22 @@ function ListView() {
             </div>
           </div>
 
+          {unread > 0 && (
+            <div className="-mb-1.5 flex items-center justify-between px-1 text-[12px]">
+              <span className="text-white/50">{unread === 1 ? "1 new update" : `${unread} new updates`}</span>
+              <button
+                type="button"
+                onClick={() => {
+                  trackPlacements("mark_all_read", { updates: unread });
+                  markAllSeen();
+                }}
+                className="-my-1 py-1 font-medium text-white/75 active:opacity-60"
+              >
+                Mark all as read
+              </button>
+            </div>
+          )}
+
           {rows.length > 0 && <CompanyGroup companies={rows} query={query} onOpen={(id) => openCompany(id, "list")} />}
           {rows.length === 0 && <EmptyNote>No company or placed student matches that.</EmptyNote>}
 
@@ -321,6 +340,7 @@ function ListView() {
 }
 
 function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompanyCard[]; query: string; onOpen: (id: string) => void }) {
+  const unread = useUnread();
   return (
     <section>
       <div className={cn(card, "divide-y divide-white/[0.06]")}>
@@ -333,7 +353,10 @@ function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompan
               onClick={() => onOpen(c.id)}
               className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.06]"
             >
-              <CompanyMark name={c.name} id={c.id} />
+              <span className="relative shrink-0">
+                <CompanyMark name={c.name} id={c.id} />
+                <UpdatesBadge count={unread[c.id] ?? 0} className="absolute -right-1.5 -top-2 h-5 min-w-5 text-[11px] ring-[2.5px] ring-[#121212]" />
+              </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-[14px] font-semibold leading-tight">{c.name}</span>
@@ -461,7 +484,10 @@ function CompanyView({ id }: { id: string }) {
     fetchPlacementCompany(id)
       .then((c) => {
         setCompany(c);
-        if (c) trackPlacements("view_company", { companyId: c.id, company: c.name, from });
+        if (c) {
+          trackPlacements("view_company", { companyId: c.id, company: c.name, from });
+          markSeen(c.id);
+        }
         // Selected first; a company whose result isn't out yet opens on its roles instead of an empty list
         if (c && c.selections.length === 0 && !c.resultOn) setTab("roles");
       })

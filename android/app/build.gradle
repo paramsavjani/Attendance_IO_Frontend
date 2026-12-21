@@ -89,6 +89,9 @@ dependencies {
     implementation platform('com.google.firebase:firebase-bom:32.7.0')
     implementation 'com.google.firebase:firebase-messaging'
     implementation 'com.google.firebase:firebase-analytics'
+
+    // Number on the app icon (Samsung and other launchers with number badges)
+    implementation 'me.leolin:ShortcutBadger:1.1.22@aar'
 }
 
 apply from: 'capacitor.build.gradle'

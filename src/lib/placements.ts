@@ -1,4 +1,5 @@
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
+import { savedSeen, setUnreadUpdates } from "@/lib/placementUpdates";
 
 /** This season's placement drives and results (backend: /api/placements). */
 
@@ -86,6 +87,8 @@ export interface PlacementCompanyCard {
   students?: PlacementCardStudent[];
   /** Seniors' interview experiences for this company. */
   experienceCount?: number;
+  /** New shortlists, results, drives and dates this student hasn't opened yet. */
+  unreadUpdates?: number;
 }
 
 export interface PlacementCardStudent {
@@ -229,10 +232,13 @@ export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {
 export class PlacementsForbiddenError extends Error {}
 
 export async function fetchPlacements(): Promise<PlacementList> {
+  await savedSeen(); // so a company just opened isn't counted again
   const res = await authenticatedFetch(`${API_CONFIG.BASE_URL}/api/placements`);
   if (res.status === 403) throw new PlacementsForbiddenError("forbidden");
   if (!res.ok) throw new Error(`Placements failed: ${res.status}`);
-  return res.json();
+  const list: PlacementList = await res.json();
+  setUnreadUpdates(Object.fromEntries(list.companies.map((c) => [c.id, c.unreadUpdates ?? 0])));
+  return list;
 }
 
 export async function fetchPlacementCompany(id: string): Promise<PlacementCompany | null> {

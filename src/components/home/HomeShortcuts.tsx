@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LeaveIcon } from "@/components/leave/LeaveIcon";
+import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PlacementsIcon } from "@/components/placements/PlacementsIcon";
 import { CourseReviewsIcon } from "@/components/courses/CourseReviewsIcon";
 import { reviewCountText } from "@/components/courses/CoursePieces";
 import { fetchCourses } from "@/lib/courses";
+import { cn } from "@/lib/utils";
 import { fetchPlacements } from "@/lib/placements";
+import { useUnreadTotal } from "@/lib/placementUpdates";
 
 interface HomeShortcutsProps {
   onPlanLeave: () => void;
@@ -23,6 +26,7 @@ const tile =
  */
 export function HomeShortcuts({ onPlanLeave, showPlacements = false }: HomeShortcutsProps) {
   const navigate = useNavigate();
+  const unread = useUnreadTotal();
   const [placementsDetail, setPlacementsDetail] = useState("This season");
   const [reviewsDetail, setReviewsDetail] = useState("From students");
 
@@ -62,7 +66,8 @@ export function HomeShortcuts({ onPlanLeave, showPlacements = false }: HomeShort
 
   return (
     <div className="grid grid-cols-2 gap-2">
-      <button type="button" onClick={() => navigate("/placements", { state: { from: "home" } })} className={tile} aria-label={`Placements, ${placementsDetail}`}>
+      <button type="button" onClick={() => navigate("/placements", { state: { from: "home" } })} className={cn(tile, "relative")} aria-label={`Placements, ${placementsDetail}${unread ? `, ${unread} new` : ""}`}>
+        <UpdatesBadge count={unread} className="absolute -right-1.5 -top-1.5 h-5 min-w-5 text-[11px] ring-[2.5px] ring-background" />
         <PlacementsIcon className="h-8 w-8" />
         <span className="min-w-0">
           <span className="block truncate text-xs font-semibold">Placements</span>

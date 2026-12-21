@@ -20,6 +20,10 @@
 # These ship their own consumer rules; this just guards the messaging service.
 -keep class com.google.firebase.messaging.** { *; }
 
+# ---- App icon badge --------------------------------------------------------
+# ShortcutBadger creates its launcher classes by reflection.
+-keep class me.leolin.shortcutbadger.** { *; }
+
 # ---- Crash readability -----------------------------------------------------
 # Keep line numbers so Play Console / Crashlytics stack traces stay useful,
 # but hide the original source file name.

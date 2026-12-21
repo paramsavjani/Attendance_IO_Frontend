@@ -2,13 +2,14 @@ import { trackAppEvent } from "@/contexts/AuthContext";
 
 /**
  * Everything students do on the placements page goes to the events table as one `placements` event
- * type, with `metadata.action` saying what happened (open_list, search, filter, sort, view_company,
+ * type, with `metadata.action` saying what happened (open_list, mark_all_read, search, filter, sort, view_company,
  * tab, role_open, shortlist_open {round, students}, jd_open, portal_link, ask_ai, experiences_open, experiences_search, experience_view, experience_read, jd_read, insights_expand {charts}, insights_collapse, insights_chart_view {chart, position, of}). experience_read and
  * jd_read carry active reading seconds (see useReadTime) and, for experiences, how far they scrolled. The admin
  * site's Placements page reads these.
  */
 export type PlacementsAction =
   | "open_list"
+  | "mark_all_read"
   | "search"
   | "filter"
   | "sort"

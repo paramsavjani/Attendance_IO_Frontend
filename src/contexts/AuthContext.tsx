@@ -3,6 +3,7 @@ import { readCachedJson } from "@/lib/offlineCache";
 import { clearWidget } from "@/lib/widgetBridge";
 import { API_CONFIG, authenticatedFetch, getAppBuildNumber } from "@/lib/api";
 import { Capacitor } from "@capacitor/core";
+import { clearUnreadUpdates } from "@/lib/placementUpdates";
 import { initializePushNotifications, clearFcmToken } from "@/lib/notifications";
 import { getToken, setToken, removeToken } from "@/lib/token";
 
@@ -325,6 +326,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setEnrolledSubjects([]);
       removeToken();
       void clearWidget();
+      clearUnreadUpdates();
     }
   };
 
