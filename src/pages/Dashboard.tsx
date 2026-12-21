@@ -3,7 +3,7 @@ import { Capacitor } from "@capacitor/core";
 import { trackAppEvent, useAuth } from "@/contexts/AuthContext";
 import { useAttendance } from "@/contexts/AttendanceContext";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { format, addDays, subDays, isToday, isBefore, startOfDay, isTomorrow, parseISO } from "date-fns";
+import { format, addDays } from "date-fns";
 import { SubjectCard } from "@/components/attendance/SubjectCard";
 import { FinalAttendance } from "@/components/attendance/FinalAttendance";
 import { LabTutorialTab } from "@/components/dashboard/LabTutorialTab";
@@ -32,38 +32,21 @@ import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
-import { API_CONFIG, authenticatedFetch, getAppBuildNumber } from "@/lib/api";
-import { isAfterClassesEnd, useClassesEndDate } from "@/lib/classesEndDate";
-import { readCachedJson } from "@/lib/offlineCache";
+import { API_CONFIG, getAppBuildNumber } from "@/lib/api";
 import { Subject } from "@/types/attendance";
-
-// One row in the day's timeline: a lecture/lab/tutorial slot, an extra class, or a merged free gap
-type ScheduleSlot = {
-  time: string;
-  slotIndex: number | null;
-  startTime: string;
-  endTime: string;
-  subject: Subject | null;
-  isCustom: boolean;
-  type: "lecture" | "lab" | "tutorial";
-  location?: string;
-  isExtraClass?: boolean;
-  extraClassIndex?: number;
-  extraListIndex?: number;
-  freeCount?: number;
-};
-import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
 import { useLabTutorialData } from "@/hooks/useLabTutorialData";
+import { useDashboardSchedule } from "@/hooks/useDashboardSchedule";
+import { useAttendanceMarking } from "@/hooks/useAttendanceMarking";
 import { useOfficialAttendance } from "@/hooks/useOfficialAttendance";
 import { useSleepReminder } from "@/hooks/useSleepReminder";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
+import { formatTime, type ScheduleSlot } from "@/components/dashboard/scheduleUtils";
 import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
 import { WidgetLaunchPopup } from "@/components/widgets/WidgetLaunchPopup";
-import { maybeAskForReview } from "@/lib/in-app-review";
 import { adoptClassCheck, canPinWidget, getWidgetCounts, refreshWidgetProgress, reportWidgetCounts, totalWidgets, updateWidget, type WidgetClass, type WidgetSubject } from "@/lib/widgetBridge";
 import { PollsSheet, type PollsSheetView } from "@/components/polls/PollsSheet";
 import { PollActionDialogs } from "@/components/polls/PollActionDialogs";
@@ -256,256 +239,45 @@ export default function Dashboard() {
     isLoadingLabTutStats,
   } = useLabTutorialData(student, todayAttendance);
 
-  // Standard lecture time slots, fetched from backend (do not hardcode - the institute
-  // timetable can include slots beyond the classic 8am-12:50pm morning block, e.g. afternoon lectures)
-  const [lectureSlots, setLectureSlots] = useState<{ index: number; startTime: string; endTime: string }[]>(
-    () => readCachedJson<{ index: number; startTime: string; endTime: string }[]>(API_CONFIG.ENDPOINTS.TIME_SLOTS) ?? []
-  );
-
-  const now = new Date();
-  const currentHour = now.getHours();
-  const [calendarOpen, setCalendarOpen] = useState(false);
-
-  // Extra classes state - stores subject IDs for extra classes added by user
-  // Format: { [dateKey]: string[] } where string[] is array of subject IDs
-  // Persist to localStorage
-  const [extraClasses, setExtraClasses] = useState<Record<string, string[]>>(() => {
-    if (typeof window !== 'undefined') {
-      const stored = localStorage.getItem('extraClasses');
-      if (stored) {
-        try {
-          return JSON.parse(stored);
-        } catch (e) {
-          console.error('Error parsing extraClasses from localStorage:', e);
-        }
-      }
-    }
-    return {};
+  const {
+    lectureSlots,
+    selectedDate,
+    currentHour,
+    calendarOpen,
+    setCalendarOpen,
+    dateKey,
+    classesStartDate,
+    classesEndDate,
+    isSelectedToday,
+    isSelectedTomorrow,
+    isFutureDate,
+    isPastDate,
+    isBeforeStartDate,
+    isSemesterOver,
+    navigateDate,
+    goToToday,
+    handleDateSelect,
+    extraClassesForDate,
+    addClassDialogOpen,
+    setAddClassDialogOpen,
+    handleAddClass,
+    removeExtraClassAt,
+    getScheduleForDate,
+    fullSchedule,
+    firstAfternoonIndex,
+  } = useDashboardSchedule({
+    timetable,
+    enrolledSubjects,
+    labTimetable,
+    tutorialTimetable,
   });
-  const [addClassDialogOpen, setAddClassDialogOpen] = useState(false);
+
   const [leavePlannerOpen, setLeavePlannerOpen] = useState(false);
   // Same rule as the Subjects tab: the student's own minimum, then the course's, then 75%
   const minimumFor = useCallback(
     (subject: Subject) => subjectMinAttendance[subject.id] ?? subject.minimumCriteria ?? 75,
     [subjectMinAttendance]
   );
-
-  // Track which extra class is being deleted (for loading state)
-  const [deletingExtraClass, setDeletingExtraClass] = useState<{ subjectId: string; index: number } | null>(null);
-
-  // Persist extra classes to localStorage whenever they change
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('extraClasses', JSON.stringify(extraClasses));
-    }
-  }, [extraClasses]);
-
-  // Fetch standard lecture time slots (dynamic - varies by semester's timetable)
-  useEffect(() => {
-    const controller = new AbortController();
-    const fetchLectureSlots = async () => {
-      try {
-        const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.TIME_SLOTS, {
-          method: "GET",
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setLectureSlots(data);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error('Error fetching time slots:', error);
-      }
-    };
-    fetchLectureSlots();
-    return () => controller.abort();
-  }, []);
-
-  // Helper to format time for display
-  const formatTime = (time: string) => {
-    const [hours, minutes] = time.split(':');
-    const hour = parseInt(hours);
-    const ampm = hour >= 12 ? 'PM' : 'AM';
-    const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
-    return `${displayHour}:${minutes} ${ampm}`;
-  };
-
-  // Get schedule for any date - returns standard lecture slots + custom slots + lab/tutorial
-  function getScheduleForDate(date: Date, includeLabTutorial: boolean = true) {
-    const dayOfWeek = date.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) return [];
-    if (isAfterClassesEnd(date, classesEndDate)) return []; // semester over: no timetable classes
-
-    const adjustedDay = dayOfWeek - 1;
-    const daySlots = timetable.filter((slot) => slot.day === adjustedDay);
-
-    // Get standard lecture slots (dynamic from backend - includes afternoon slots) - always show all
-    const standardSlots = lectureSlots.map(({ index: slotIndex, startTime, endTime }) => {
-      const slot = daySlots.find(s => s.timeSlot === slotIndex && !s.startTime);
-      return {
-        time: `${startTime} - ${endTime}`,
-        slotIndex,
-        startTime,
-        endTime,
-        subject: slot?.subjectId ? enrolledSubjects.find((s) => s.id === slot.subjectId) || null : null,
-        isCustom: false,
-        type: "lecture" as const,
-        location: slot?.location || undefined, // room for this day, if not the course's usual one
-      };
-    });
-
-    // Get custom slots
-    const customSlots = daySlots
-      .filter((s) => s.startTime && s.endTime)
-      .map((slot) => {
-        const start = slot.startTime!;
-        const end = slot.endTime!;
-        return {
-          time: `${formatTime(start)} - ${formatTime(end)}`,
-          slotIndex: null,
-          startTime: start,
-          endTime: end,
-          subject: slot.subjectId ? enrolledSubjects.find((s) => s.id === slot.subjectId) || null : null,
-          isCustom: true,
-          type: "lecture" as const,
-          location: slot.location || undefined,
-        };
-      });
-
-    // Get lab/tutorial slots if requested
-    let labTutorialSlots: ScheduleSlot[] = [];
-    if (includeLabTutorial) {
-      const labDaySlots = labTimetable.filter((slot) => slot.day === adjustedDay && slot.startTime && slot.endTime && slot.subjectId);
-      const tutorialDaySlots = tutorialTimetable.filter((slot) => slot.day === adjustedDay && slot.startTime && slot.endTime && slot.subjectId);
-
-      labTutorialSlots = [
-        ...labDaySlots.map((slot) => {
-          const start = slot.startTime!;
-          const end = slot.endTime!;
-          return {
-            time: `${formatTime(start)} - ${formatTime(end)}`,
-            slotIndex: null,
-            startTime: start,
-            endTime: end,
-            subject: enrolledSubjects.find((s) => s.id === slot.subjectId) || null,
-            isCustom: true,
-            type: "lab" as const,
-            location: slot.location || undefined,
-          };
-        }),
-        ...tutorialDaySlots.map((slot) => {
-          const start = slot.startTime!;
-          const end = slot.endTime!;
-          return {
-            time: `${formatTime(start)} - ${formatTime(end)}`,
-            slotIndex: null,
-            startTime: start,
-            endTime: end,
-            subject: enrolledSubjects.find((s) => s.id === slot.subjectId) || null,
-            isCustom: true,
-            type: "tutorial" as const,
-            location: slot.location || undefined,
-          };
-        }),
-      ];
-    }
-
-    // Combine and sort by start time
-    const allSlots = [...standardSlots, ...customSlots, ...labTutorialSlots].sort((a, b) => {
-      const aTime = a.startTime.split(':').map(Number);
-      const bTime = b.startTime.split(':').map(Number);
-      const aMinutes = aTime[0] * 60 + aTime[1];
-      const bMinutes = bTime[0] * 60 + bTime[1];
-      return aMinutes - bMinutes;
-    });
-
-    return allSlots;
-  }
-
-  // Get lab/tutorial schedule only
-  function getLabTutorialScheduleForDate(date: Date) {
-    const dayOfWeek = date.getDay();
-    if (dayOfWeek === 0 || dayOfWeek === 6) return [];
-    if (isAfterClassesEnd(date, classesEndDate)) return [];
-
-    const adjustedDay = dayOfWeek - 1;
-    const labDaySlots = labTimetable.filter((slot) => slot.day === adjustedDay && slot.startTime && slot.endTime && slot.subjectId);
-    const tutorialDaySlots = tutorialTimetable.filter((slot) => slot.day === adjustedDay && slot.startTime && slot.endTime && slot.subjectId);
-
-    const allSlots = [
-      ...labDaySlots.map((slot) => {
-        const start = slot.startTime!;
-        const end = slot.endTime!;
-        return {
-          time: `${formatTime(start)} - ${formatTime(end)}`,
-          slotIndex: null,
-          startTime: start,
-          endTime: end,
-          subject: enrolledSubjects.find((s) => s.id === slot.subjectId) || null,
-          isCustom: true,
-          type: "lab" as const,
-        };
-      }),
-      ...tutorialDaySlots.map((slot) => {
-        const start = slot.startTime!;
-        const end = slot.endTime!;
-        return {
-          time: `${formatTime(start)} - ${formatTime(end)}`,
-          slotIndex: null,
-          startTime: start,
-          endTime: end,
-          subject: enrolledSubjects.find((s) => s.id === slot.subjectId) || null,
-          isCustom: true,
-          type: "tutorial" as const,
-        };
-      }),
-    ].sort((a, b) => {
-      const aTime = a.startTime.split(':').map(Number);
-      const bTime = b.startTime.split(':').map(Number);
-      const aMinutes = aTime[0] * 60 + aTime[1];
-      const bMinutes = bTime[0] * 60 + bTime[1];
-      return aMinutes - bMinutes;
-    });
-
-    return allSlots;
-  }
-
-  // Determine if showing tomorrow's schedule: default to tomorrow once it's past 5:50 PM,
-  // since that's after the day's classes are effectively over.
-  const CLASSES_OVER_HOUR = 17;
-  const CLASSES_OVER_MINUTE = 50;
-  const showingTomorrowByDefault =
-    currentHour > CLASSES_OVER_HOUR ||
-    (currentHour === CLASSES_OVER_HOUR && now.getMinutes() >= CLASSES_OVER_MINUTE);
-
-  const [selectedDate, setSelectedDate] = useState<Date>(() =>
-    showingTomorrowByDefault ? addDays(now, 1) : now
-  );
-  const [classesStartDate, setClassesStartDate] = useState<Date | null>(null);
-  const classesEndDate = useClassesEndDate();
-
-  // Fetch classes start date
-  useEffect(() => {
-    const controller = new AbortController();
-    fetch(API_CONFIG.ENDPOINTS.CLASSES_START_DATE, {
-      credentials: 'include',
-      signal: controller.signal,
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (data.startDate) {
-          setClassesStartDate(parseISO(data.startDate));
-        }
-      })
-      .catch(err => {
-        if (err instanceof DOMException && err.name === 'AbortError') return;
-        console.error('Error fetching classes start date:', err);
-      });
-    return () => controller.abort();
-  }, []);
-
-  const schedule = useMemo(() => getScheduleForDate(selectedDate, true), [selectedDate, timetable, enrolledSubjects, labTimetable, tutorialTimetable, lectureSlots, classesEndDate]);
 
   // Today's marks for the widget. The context holds whichever date is on screen, so remember
   // today's while it is showing and keep them when the student looks at another day.
@@ -594,75 +366,6 @@ export default function Dashboard() {
     return (upcoming ?? today[today.length - 1])?.subject?.id ?? null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pollsSheetOpen, timetable, enrolledSubjects, labTimetable, tutorialTimetable, lectureSlots, classesEndDate]);
-  const labTutorialSchedule = useMemo(() => getLabTutorialScheduleForDate(selectedDate), [selectedDate, labTimetable, tutorialTimetable, enrolledSubjects, classesEndDate]);
-  const dateKey = format(selectedDate, "yyyy-MM-dd");
-
-  // Get extra classes for the selected date
-  const extraClassesForDate = extraClasses[dateKey] || [];
-
-  // Create extra class slots from extra classes; assign extraClassIndex per subject so multiple extras of same subject get unique keys
-  const extraClassSlots = useMemo(() => {
-    const subjectCounts = new Map<string, number>();
-    return extraClassesForDate.map((subjectId, listIdx) => {
-      const subject = enrolledSubjects.find((s) => s.id === subjectId);
-      if (!subject) return null;
-      const extraClassIndex = subjectCounts.get(subjectId) ?? 0;
-      subjectCounts.set(subjectId, extraClassIndex + 1);
-      return {
-        time: "",
-        slotIndex: null,
-        startTime: "",
-        endTime: "",
-        subject: subject,
-        isCustom: true,
-        isExtraClass: true,
-        extraClassIndex,
-        // Position in extraClassesForDate (for deletion). Stored explicitly so it stays
-        // correct regardless of how fullSchedule is trimmed/reordered for display.
-        extraListIndex: listIdx,
-        type: "lecture" as const,
-      };
-    }).filter(Boolean) as ScheduleSlot[];
-  }, [extraClassesForDate, enrolledSubjects]);
-
-  // Combine regular schedule with extra classes
-  const fullSchedule = useMemo(() => {
-    const combined = [...schedule, ...extraClassSlots];
-    // Trim leading & trailing empty (no-subject) lecture slots so the timeline spans
-    // just the student's actual class day (gaps between classes are kept). This keeps
-    // the view clean now that lecture slots span both morning and afternoon - a student
-    // with only morning classes won't see a wall of empty afternoon slots.
-    const firstWithSubject = combined.findIndex((s) => s.subject);
-    if (firstWithSubject === -1) return []; // no classes at all -> show the "No classes" empty state
-    let lastWithSubject = combined.length - 1;
-    while (lastWithSubject >= 0 && !combined[lastWithSubject].subject) lastWithSubject--;
-    const trimmed = combined.slice(firstWithSubject, lastWithSubject + 1);
-    // Collapse runs of consecutive free slots into a single compact "Free" row that spans
-    // the whole gap, so a two-hour break takes one thin line instead of two full-height rows.
-    const merged: ScheduleSlot[] = [];
-    for (const slot of trimmed) {
-      const prev = merged[merged.length - 1];
-      if (!slot.subject && prev && !prev.subject) {
-        const end = slot.endTime || (slot.time ? slot.time.split(" - ")[1] : "");
-        const start = prev.startTime || (prev.time ? prev.time.split(" - ")[0] : "");
-        merged[merged.length - 1] = { ...prev, startTime: start, endTime: end, time: `${start} - ${end}`, freeCount: (prev.freeCount ?? 1) + 1 };
-        continue;
-      }
-      merged.push(slot);
-    }
-    return merged;
-  }, [schedule, extraClassSlots]);
-
-  // Index of the first afternoon slot (start hour >= 13:00). Used to render a
-  // morning/afternoon divider. -1 (or 0) means no divider needed (all-morning or all-afternoon day).
-  const firstAfternoonIndex = useMemo(() => {
-    return fullSchedule.findIndex((s) => {
-      const st = s.startTime || (s.time ? s.time.split(" - ")[0] : "");
-      const h = st ? parseInt(st.split(":")[0]) : null;
-      return h !== null && h >= 13;
-    });
-  }, [fullSchedule]);
-
   // If time until first lecture is less than user's sleep duration, show warning at top.
   const { sleepWarning, isSleepWarningLoading } = useSleepReminder({
     student,
@@ -679,106 +382,38 @@ export default function Dashboard() {
     getScheduleForDate,
   });
 
-  const isSelectedToday = isToday(selectedDate);
-  const isSelectedTomorrow = isTomorrow(selectedDate);
-  const isFutureDate = isBefore(startOfDay(now), startOfDay(selectedDate));
-  const isPastDate = isBefore(startOfDay(selectedDate), startOfDay(now));
-  const isBeforeStartDate = classesStartDate ? isBefore(startOfDay(selectedDate), startOfDay(classesStartDate)) : false;
-  const isSemesterOver = isAfterClassesEnd(selectedDate, classesEndDate);
-  const canMarkAttendance = true; // Allow marking for any date
-
-  // Calculate if a subject needs attention (below minimum requirement)
-  // Always use today's stats to show final attendance up to now
-  // Helper to get attendance status with fallback to old format
-  const getAttendanceStatus = (subjectId: string, slotIndex?: number | null, startTime?: string, endTime?: string, isCustom?: boolean) => {
-    const fallbackKey = `${dateKey}-${subjectId}`; // Old format for backward compatibility
-
-    // Try time-specific key first
-    let slotKey: string;
-    if (slotIndex !== null && slotIndex !== undefined && !isCustom) {
-      slotKey = `${dateKey}-${subjectId}-slot${slotIndex}`;
-    } else if (startTime && endTime && isCustom) {
-      slotKey = `${dateKey}-${subjectId}-${startTime}-${endTime}`;
-    } else {
-      slotKey = fallbackKey;
-    }
-
-    // Try time-specific key first, then fall back to old format
-    return todayAttendance[slotKey] || todayAttendance[fallbackKey] || null;
-  };
-
-  const getSubjectAttendanceInfo = (subjectId: string) => {
-    const stats = subjectStatsToday[subjectId];
-    const subject = enrolledSubjects.find(s => s.id === subjectId);
-    // Use user's custom minimum, then subject's minimumCriteria, then fallback to 75
-    // Use ?? instead of || to respect 0 as a valid value
-    const minRequired = subjectMinAttendance[subjectId] ?? subject?.minimumCriteria ?? 75;
-
-    // Always calculate percentage, even if stats don't exist or total is 0
-    let percent = 0;
-    if (stats && stats.total > 0) {
-      percent = (stats.present / stats.total) * 100;
-    }
-
-    const needsAttention = percent < minRequired;
-
-    return { percent, needsAttention, minRequired };
-  };
-
-  // Helper to check if a specific slot is being saved
-  const isSlotSaving = (
-    subjectId: string,
-    slotIndex?: number | null,
-    startTime?: string,
-    endTime?: string,
-    isExtraClass?: boolean,
-    extraClassIndex?: number
-  ) => {
-    if (!savingState || savingState.subjectId !== subjectId) {
-      return false;
-    }
-    if (isExtraClass) {
-      return (
-        !savingState.timeSlot &&
-        !savingState.startTime &&
-        !savingState.endTime &&
-        (extraClassIndex === undefined || savingState.extraClassIndex === extraClassIndex)
-      );
-    }
-
-    // Check if time slot information matches
-    if (slotIndex !== null && slotIndex !== undefined) {
-      // Standard slot - check timeSlot
-      return savingState.timeSlot === slotIndex;
-    } else if (startTime && endTime) {
-      // Custom slot - check startTime and endTime
-      return savingState.startTime === startTime && savingState.endTime === endTime;
-    } else {
-      // Old format (no time info) - check if savingState also has no time info
-      return !savingState.timeSlot && !savingState.startTime && !savingState.endTime;
-    }
-  };
-
-  const navigateDate = useCallback((direction: "prev" | "next") => {
-    setSelectedDate((prev) =>
-      direction === "prev" ? subDays(prev, 1) : addDays(prev, 1)
-    );
-  }, []);
-
   // Swipe navigation handlers
   const swipeHandlers = useSwipeNavigation(
     () => navigateDate("next"), // Swipe left = next day
     () => navigateDate("prev")  // Swipe right = previous day
   );
 
-  const [showPastDateWarning, setShowPastDateWarning] = useState(false);
-  const [pendingAttendance, setPendingAttendance] = useState<{
-    subjectId: string;
-    status: 'present' | 'absent' | 'cancelled';
-    timeSlot?: number | null;
-    startTime?: string;
-    endTime?: string;
-  } | null>(null);
+  const {
+    deletingExtraClass,
+    showPastDateWarning,
+    setShowPastDateWarning,
+    setPendingAttendance,
+    getAttendanceStatus,
+    getSubjectAttendanceInfo,
+    isSlotSaving,
+    handleMarkAttendance,
+    confirmPastDateAttendance,
+    handleDeleteExtraClass,
+  } = useAttendanceMarking({
+    dateKey,
+    isDemo: Boolean(student?.isDemo),
+    isFutureDate,
+    isPastDate,
+    enrolledSubjects,
+    subjectStatsToday,
+    subjectMinAttendance,
+    todayAttendance,
+    attendanceIds,
+    savingState,
+    fetchAttendanceForDate,
+    markAttendance,
+    removeExtraClassAt,
+  });
 
   const [activeTab, setActiveTab] = useState("schedule");
 
@@ -797,136 +432,6 @@ export default function Dashboard() {
     (activeTab === "subjects" && subjectsAttendanceView === "official") || isSemesterOver,
     trackingOfficialCutoffDate,
   );
-
-  // Fetch attendance when date changes
-  useEffect(() => {
-    fetchAttendanceForDate(dateKey);
-  }, [dateKey, fetchAttendanceForDate]);
-
-  const handleMarkAttendance = async (
-    index: number,
-    subjectId: string,
-    status: 'present' | 'absent' | 'cancelled',
-    timeSlot?: number | null,
-    startTime?: string,
-    endTime?: string,
-    isExtraClass?: boolean,
-    extraClassIndex?: number
-  ) => {
-    // Future classes can be planned absent or cancelled; present has to wait for the class to happen.
-    if (isFutureDate) {
-      if (status === 'present') {
-        toast.error("You can't mark present before the class happens");
-      } else {
-        await markAttendance(subjectId, dateKey, status, timeSlot, startTime, endTime, isExtraClass, extraClassIndex);
-      }
-      return;
-    }
-
-    if (isPastDate) {
-      setPendingAttendance({ subjectId, status, timeSlot, startTime, endTime });
-      setShowPastDateWarning(true);
-      return;
-    }
-
-    await markAttendance(subjectId, dateKey, status, timeSlot, startTime, endTime, isExtraClass, extraClassIndex);
-    if (status === 'present' && !student?.isDemo) void maybeAskForReview(trackAppEvent);
-    void refreshWidgetProgress(true); // the streak and this week's point change with each mark
-  };
-
-  const confirmPastDateAttendance = async () => {
-    if (pendingAttendance) {
-      await markAttendance(
-        pendingAttendance.subjectId,
-        dateKey,
-        pendingAttendance.status,
-        pendingAttendance.timeSlot,
-        pendingAttendance.startTime,
-        pendingAttendance.endTime,
-        false // Past date attendance is not for extra classes
-      );
-      setPendingAttendance(null);
-    }
-    setShowPastDateWarning(false);
-  };
-
-  const goToToday = () => setSelectedDate(now);
-
-  const handleDateSelect = (date: Date | undefined) => {
-    if (date) {
-      setSelectedDate(date);
-      setCalendarOpen(false);
-    }
-  };
-
-  // Handle adding an extra class
-  const handleAddClass = (subjectId: string) => {
-    setExtraClasses((prev) => {
-      const current = prev[dateKey] || [];
-      // Always add, even if same subject (allows multiple extra classes for same subject)
-      return { ...prev, [dateKey]: [...current, subjectId] };
-    });
-    setAddClassDialogOpen(false);
-    toast.success("Class added successfully");
-  };
-
-  // Handle deleting an extra class
-  // listIndex = index in extraClassesForDate (for removing from list); extraClassIndexForKey = per-subject index (for slot key)
-  const handleDeleteExtraClass = async (subjectId: string, listIndex: number, extraClassIndexForKey: number) => {
-    setDeletingExtraClass({ subjectId, index: listIndex });
-
-    try {
-      const slotKey = `${dateKey}-${subjectId}-extra-${extraClassIndexForKey}`;
-      const attendanceId = attendanceIds[slotKey];
-
-      // If attendance exists, delete it from backend
-      if (attendanceId) {
-        try {
-          const deleteResponse = await authenticatedFetch(API_CONFIG.ENDPOINTS.DELETE_ATTENDANCE(attendanceId.toString()), {
-            method: 'DELETE',
-          });
-
-          if (!deleteResponse.ok) {
-            throw new Error('Failed to delete attendance');
-          }
-
-        } catch (error) {
-          console.error('Error deleting attendance:', error);
-          toast.error('Failed to delete attendance record');
-          // Continue to remove from UI even if backend deletion fails
-        }
-      }
-
-      // Remove from extra classes list by list index
-      setExtraClasses((prev) => {
-        const current = prev[dateKey] || [];
-        const updated = current.filter((_, idx) => idx !== listIndex);
-
-        if (updated.length === 0) {
-          const newState = { ...prev };
-          delete newState[dateKey];
-          return newState;
-        }
-        return { ...prev, [dateKey]: updated };
-      });
-
-      toast.success("Extra class removed");
-
-      // Refresh attendance data to update stats
-      await fetchAttendanceForDate(dateKey);
-    } finally {
-      // Clear loading state
-      setDeletingExtraClass(null);
-    }
-  };
-
-  // Count classes for today
-  const todayClasses = schedule.filter(s => s.subject).length;
-  const markedClasses = schedule.filter(s => {
-    if (!s.subject) return false;
-    const slotKey = `${dateKey}-${s.subject.id}`;
-    return todayAttendance[slotKey];
-  }).length;
 
   return (
     <>
