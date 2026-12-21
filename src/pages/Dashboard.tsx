@@ -35,7 +35,7 @@ import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { API_CONFIG, authenticatedFetch, getAppBuildNumber } from "@/lib/api";
 import { isAfterClassesEnd, useClassesEndDate } from "@/lib/classesEndDate";
 import { readCachedJson } from "@/lib/offlineCache";
-import { Subject, TimetableSlot } from "@/types/attendance";
+import { Subject } from "@/types/attendance";
 
 // One row in the day's timeline: a lecture/lab/tutorial slot, an extra class, or a merged free gap
 type ScheduleSlot = {
@@ -52,21 +52,11 @@ type ScheduleSlot = {
   extraListIndex?: number;
   freeCount?: number;
 };
-
-type ApiSubjectStat = {
-  subjectId: string;
-  present: number;
-  absent: number;
-  total: number;
-  totalUntilEndDate: number;
-  percentage: number;
-  classesNeeded: number;
-  bunkableClasses: number;
-};
 import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
+import { useLabTutorialData } from "@/hooks/useLabTutorialData";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
@@ -255,36 +245,20 @@ export default function Dashboard() {
     };
   }, []);
 
-  // Lab/Tutorial timetable states
-  // Seeded from the saved copy so the schedule draws instantly; the effects below refresh them
-  const [labTimetable, setLabTimetable] = useState<TimetableSlot[]>(
-    () => readCachedJson<{ slots?: TimetableSlot[] }>(API_CONFIG.ENDPOINTS.LAB_TIMETABLE)?.slots ?? []
-  );
-  const [tutorialTimetable, setTutorialTimetable] = useState<TimetableSlot[]>(
-    () => readCachedJson<{ slots?: TimetableSlot[] }>(API_CONFIG.ENDPOINTS.TUTORIAL_TIMETABLE)?.slots ?? []
-  );
-  // No loading state when the saved copy already drew them
-  const [isLoadingLab, setIsLoadingLab] = useState(() => !readCachedJson(API_CONFIG.ENDPOINTS.LAB_TIMETABLE));
-  const [isLoadingTutorial, setIsLoadingTutorial] = useState(() => !readCachedJson(API_CONFIG.ENDPOINTS.TUTORIAL_TIMETABLE));
+  const {
+    labTimetable,
+    tutorialTimetable,
+    labTutStats,
+    isLoadingLab,
+    isLoadingTutorial,
+    isLoadingLabTutStats,
+  } = useLabTutorialData(student, todayAttendance);
 
   // Standard lecture time slots, fetched from backend (do not hardcode - the institute
   // timetable can include slots beyond the classic 8am-12:50pm morning block, e.g. afternoon lectures)
   const [lectureSlots, setLectureSlots] = useState<{ index: number; startTime: string; endTime: string }[]>(
     () => readCachedJson<{ index: number; startTime: string; endTime: string }[]>(API_CONFIG.ENDPOINTS.TIME_SLOTS) ?? []
   );
-
-  // Lab/Tutorial attendance stats
-  const [labTutStats, setLabTutStats] = useState<Record<string, {
-    subjectId: string;
-    present: number;
-    absent: number;
-    total: number;
-    totalUntilEndDate: number;
-    percentage: number;
-    classesNeeded: number;
-    bunkableClasses: number;
-  }>>({});
-  const [isLoadingLabTutStats, setIsLoadingLabTutStats] = useState(true);
 
   const now = new Date();
   const currentHour = now.getHours();
@@ -392,174 +366,6 @@ export default function Dashboard() {
     const displayHour = hour === 0 ? 12 : hour > 12 ? hour - 12 : hour;
     return `${displayHour}:${minutes} ${ampm}`;
   };
-
-  // Fetch lab timetable
-  useEffect(() => {
-    if (!student) {
-      setIsLoadingLab(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const fetchLabTimetable = async () => {
-      try {
-        const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.LAB_TIMETABLE, {
-          method: "GET",
-          signal: controller.signal,
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          setLabTimetable(data.slots || []);
-        } else {
-          setLabTimetable([]);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error('Error fetching lab timetable:', error);
-        setLabTimetable([]);
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoadingLab(false);
-        }
-      }
-    };
-
-    fetchLabTimetable();
-    return () => controller.abort();
-  }, [student]);
-
-  // Fetch tutorial timetable
-  useEffect(() => {
-    if (!student) {
-      setIsLoadingTutorial(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const fetchTutorialTimetable = async () => {
-      try {
-        const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.TUTORIAL_TIMETABLE, {
-          method: "GET",
-          signal: controller.signal,
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          setTutorialTimetable(data.slots || []);
-        } else {
-          setTutorialTimetable([]);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error('Error fetching tutorial timetable:', error);
-        setTutorialTimetable([]);
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoadingTutorial(false);
-        }
-      }
-    };
-
-    fetchTutorialTimetable();
-    return () => controller.abort();
-  }, [student]);
-
-  // Fetch lab/tutorial attendance stats
-  useEffect(() => {
-    if (!student) {
-      setIsLoadingLabTutStats(false);
-      return;
-    }
-
-    const controller = new AbortController();
-    const fetchLabTutStats = async () => {
-      try {
-        setIsLoadingLabTutStats(true);
-        const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.GET_LAB_TUTORIAL_ATTENDANCE, {
-          method: "GET",
-          signal: controller.signal,
-        });
-
-        if (response.ok) {
-          const data = await response.json();
-          const statsMap: Record<string, ApiSubjectStat> = {};
-          data.subjectStats?.forEach((stat: ApiSubjectStat) => {
-            statsMap[stat.subjectId] = {
-              subjectId: stat.subjectId,
-              present: stat.present,
-              absent: stat.absent,
-              total: stat.total,
-              totalUntilEndDate: stat.totalUntilEndDate,
-              percentage: stat.percentage,
-              classesNeeded: stat.classesNeeded,
-              bunkableClasses: stat.bunkableClasses,
-            };
-          });
-          setLabTutStats(statsMap);
-        } else {
-          setLabTutStats({});
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        console.error('Error fetching lab/tutorial attendance stats:', error);
-        setLabTutStats({});
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoadingLabTutStats(false);
-        }
-      }
-    };
-
-    fetchLabTutStats();
-    return () => controller.abort();
-  }, [student]);
-
-  // Refresh lab/tutorial stats when attendance is marked
-  useEffect(() => {
-    if (!student || isLoadingLabTutStats) return;
-
-    const controller = new AbortController();
-    // Refresh stats after a short delay to allow backend to process
-    const timeoutId = setTimeout(() => {
-      const fetchLabTutStats = async () => {
-        try {
-          const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.GET_LAB_TUTORIAL_ATTENDANCE, {
-            method: "GET",
-            signal: controller.signal,
-          });
-
-          if (response.ok) {
-            const data = await response.json();
-            const statsMap: Record<string, ApiSubjectStat> = {};
-            data.subjectStats?.forEach((stat: ApiSubjectStat) => {
-              statsMap[stat.subjectId] = {
-                subjectId: stat.subjectId,
-                present: stat.present,
-                absent: stat.absent,
-                total: stat.total,
-                totalUntilEndDate: stat.totalUntilEndDate,
-                percentage: stat.percentage,
-                classesNeeded: stat.classesNeeded,
-                bunkableClasses: stat.bunkableClasses,
-              };
-            });
-            setLabTutStats(statsMap);
-          }
-        } catch (error) {
-          if (error instanceof DOMException && error.name === "AbortError") return;
-          console.error('Error refreshing lab/tutorial attendance stats:', error);
-        }
-      };
-
-      fetchLabTutStats();
-    }, 500);
-
-    return () => {
-      clearTimeout(timeoutId);
-      controller.abort();
-    };
-  }, [todayAttendance, student, isLoadingLabTutStats]);
 
   // Get schedule for any date - returns standard lecture slots + custom slots + lab/tutorial
   function getScheduleForDate(date: Date, includeLabTutorial: boolean = true) {
