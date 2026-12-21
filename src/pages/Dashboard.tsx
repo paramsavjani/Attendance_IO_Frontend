@@ -3,10 +3,11 @@ import { Capacitor } from "@capacitor/core";
 import { trackAppEvent, useAuth } from "@/contexts/AuthContext";
 import { useAttendance } from "@/contexts/AttendanceContext";
 import { AppLayout } from "@/components/layout/AppLayout";
-import { format, addDays, subDays, isToday, isBefore, startOfDay, isTomorrow, parseISO, setHours, setMinutes } from "date-fns";
+import { format, addDays, subDays, isToday, isBefore, startOfDay, isTomorrow, parseISO } from "date-fns";
 import { SubjectCard } from "@/components/attendance/SubjectCard";
 import { FinalAttendance } from "@/components/attendance/FinalAttendance";
 import { LabTutorialTab } from "@/components/dashboard/LabTutorialTab";
+import { SleepReminderBanner } from "@/components/dashboard/SleepReminderBanner";
 import {
   ChevronLeft,
   ChevronRight,
@@ -23,7 +24,6 @@ import {
   GraduationCap,
   Plus,
   Trash2,
-  Moon,
   Info,
   ShieldCheck,
 } from "lucide-react";
@@ -58,6 +58,7 @@ import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
 import { useLabTutorialData } from "@/hooks/useLabTutorialData";
 import { useOfficialAttendance } from "@/hooks/useOfficialAttendance";
+import { useSleepReminder } from "@/hooks/useSleepReminder";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
@@ -292,50 +293,12 @@ export default function Dashboard() {
   // Track which extra class is being deleted (for loading state)
   const [deletingExtraClass, setDeletingExtraClass] = useState<{ subjectId: string; index: number } | null>(null);
 
-  // Sleep duration for "time until first lecture" warning
-  const [sleepDurationHours, setSleepDurationHours] = useState<number | null>(null);
-  const [sleepWarningTick, setSleepWarningTick] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setSleepWarningTick((t) => t + 1), 60_000);
-    return () => clearInterval(id);
-  }, []);
-
-  // When sleep warning targets tomorrow, we need tomorrow's attendance (cancelled slots). Context only has selected date.
-  const [attendanceForSleepTargetDate, setAttendanceForSleepTargetDate] = useState<Record<string, "present" | "absent" | "cancelled" | null> | null>(null);
-  const [sleepTargetDateKey, setSleepTargetDateKey] = useState<string | null>(null);
-  const [hasLoadedSleepTargetAttendance, setHasLoadedSleepTargetAttendance] = useState(false);
-
   // Persist extra classes to localStorage whenever they change
   useEffect(() => {
     if (typeof window !== 'undefined') {
       localStorage.setItem('extraClasses', JSON.stringify(extraClasses));
     }
   }, [extraClasses]);
-
-  // Fetch sleep duration for "time until first lecture" warning
-  useEffect(() => {
-    if (!student) return;
-    const controller = new AbortController();
-    const fetchSleepDuration = async () => {
-      try {
-        const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.GET_SLEEP_DURATION, {
-          method: "GET",
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setSleepDurationHours(data.sleepDurationHours ?? 8);
-        } else if (response.status === 404) {
-          setSleepDurationHours(8);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setSleepDurationHours(8);
-      }
-    };
-    fetchSleepDuration();
-    return () => controller.abort();
-  }, [student]);
 
   // Fetch standard lecture time slots (dynamic - varies by semester's timetable)
   useEffect(() => {
@@ -634,63 +597,6 @@ export default function Dashboard() {
   const labTutorialSchedule = useMemo(() => getLabTutorialScheduleForDate(selectedDate), [selectedDate, labTimetable, tutorialTimetable, enrolledSubjects, classesEndDate]);
   const dateKey = format(selectedDate, "yyyy-MM-dd");
 
-  // Fetch tomorrow's attendance when sleep warning targets tomorrow (after 15:00). Refetch when user changes date so we always have fresh data (e.g. after they cancel on tomorrow and swipe back to today).
-  useEffect(() => {
-    if (!student) return;
-    const now = new Date();
-    if (now.getHours() < 15) {
-      setAttendanceForSleepTargetDate(null);
-      setSleepTargetDateKey(null);
-      setHasLoadedSleepTargetAttendance(false);
-      return;
-    }
-    const tomorrowKey = format(addDays(now, 1), "yyyy-MM-dd");
-    const controller = new AbortController();
-    const fetchTomorrowAttendance = async () => {
-      setHasLoadedSleepTargetAttendance(false);
-      try {
-        const response = await authenticatedFetch(`${API_CONFIG.ENDPOINTS.GET_MY_ATTENDANCE}?date=${tomorrowKey}`, {
-          method: "GET",
-          signal: controller.signal,
-        });
-        if (!response.ok) {
-          if (!controller.signal.aborted) {
-            setAttendanceForSleepTargetDate(null);
-            setSleepTargetDateKey(null);
-          }
-          return;
-        }
-        const data = await response.json();
-        const attendanceMap: Record<string, "present" | "absent" | "cancelled" | null> = {};
-        data.todayAttendance?.forEach((record: { lectureDate: string; subjectId: string; timeSlot?: number | null; startTime?: string; endTime?: string; status: string }) => {
-          let key: string;
-          if (record.timeSlot != null && record.timeSlot !== undefined) {
-            key = `${record.lectureDate}-${record.subjectId}-slot${record.timeSlot}`;
-          } else if (record.startTime && record.endTime) {
-            key = `${record.lectureDate}-${record.subjectId}-${record.startTime}-${record.endTime}`;
-          } else {
-            key = `${record.lectureDate}-${record.subjectId}`;
-          }
-          attendanceMap[key] = record.status as "present" | "absent" | "cancelled";
-        });
-        if (!controller.signal.aborted) {
-          setAttendanceForSleepTargetDate(attendanceMap);
-          setSleepTargetDateKey(tomorrowKey);
-        }
-      } catch (error) {
-        if (error instanceof DOMException && error.name === "AbortError") return;
-        setAttendanceForSleepTargetDate(null);
-        setSleepTargetDateKey(null);
-      } finally {
-        if (!controller.signal.aborted) {
-          setHasLoadedSleepTargetAttendance(true);
-        }
-      }
-    };
-    fetchTomorrowAttendance();
-    return () => controller.abort();
-  }, [student, sleepWarningTick, dateKey]);
-
   // Get extra classes for the selected date
   const extraClassesForDate = extraClasses[dateKey] || [];
 
@@ -758,88 +664,20 @@ export default function Dashboard() {
   }, [fullSchedule]);
 
   // If time until first lecture is less than user's sleep duration, show warning at top.
-  // Ignore cancelled classes when finding the first lecture.
-  // - When checking tomorrow: always use attendanceForSleepTargetDate (fetched separately; refetches when user changes date so cancellations are fresh).
-  // - When checking today: use todayAttendance only if context has actually loaded that date (keys start with targetDateKey), else don't show warning (avoids flash when switching to tomorrow).
-  const sleepWarning = useMemo(() => {
-    const now = new Date();
-    const currentHour = now.getHours();
-    // Only show between 17:00 (evening check) and 05:59 (early-morning check).
-    // After 6 AM the reminder is no longer actionable.
-    if (currentHour >= 6 && currentHour < 15) return null;
-    const sleepHours = sleepDurationHours ?? 8;
-    const checkDate = currentHour >= 15 ? addDays(now, 1) : now;
-    const targetDate = startOfDay(checkDate);
-    const targetDateKey = format(targetDate, "yyyy-MM-dd");
-    const daySchedule = getScheduleForDate(targetDate);
-
-    let attendanceToUse: Record<string, "present" | "absent" | "cancelled" | null> | null = null;
-    if (targetDateKey === dateKey) {
-      if (isLoadingAttendance) return null;
-      attendanceToUse = todayAttendance;
-    } else {
-      if (!hasLoadedSleepTargetAttendance) return null;
-      if (sleepTargetDateKey !== targetDateKey || attendanceForSleepTargetDate == null) {
-        attendanceToUse = {};
-      } else {
-        attendanceToUse = attendanceForSleepTargetDate;
-      }
-    }
-
-    const slotKeyForAttendance = (slot: { subject: { id: string } | null; slotIndex?: number | null; startTime?: string; endTime?: string; isCustom?: boolean }) => {
-      if (!slot.subject) return null;
-      const subjectId = slot.subject.id;
-      if (slot.slotIndex != null && !slot.isCustom) {
-        return `${targetDateKey}-${subjectId}-slot${slot.slotIndex}`;
-      }
-      if (slot.startTime && slot.endTime && slot.isCustom) {
-        return `${targetDateKey}-${subjectId}-${slot.startTime}-${slot.endTime}`;
-      }
-      return `${targetDateKey}-${subjectId}`;
-    };
-
-    const slotsNotCancelled = daySchedule.filter((s) => {
-      if (!s.subject) return false;
-      const key = slotKeyForAttendance(s);
-      if (key == null) return true;
-      const fallbackKey = `${targetDateKey}-${s.subject.id}`;
-      const status = (attendanceToUse ?? {})[key] ?? (attendanceToUse ?? {})[fallbackKey];
-      return status !== "cancelled";
-    });
-    const firstSlot = slotsNotCancelled.find((s) => s.subject);
-    if (!firstSlot?.startTime) return null;
-    const [h, m] = firstSlot.startTime.split(":").map(Number);
-    const firstLectureDate = setMinutes(setHours(targetDate, h), m);
-    const timeUntilMs = firstLectureDate.getTime() - now.getTime();
-    const sleepMs = sleepHours * 60 * 60 * 1000;
-    if (timeUntilMs <= 0 || timeUntilMs >= sleepMs) return null;
-    const hours = Math.floor(timeUntilMs / (60 * 60 * 1000));
-    const minutes = Math.floor((timeUntilMs % (60 * 60 * 1000)) / (60 * 1000));
-    return { hours, minutes };
-  }, [sleepWarningTick, sleepDurationHours, timetable, enrolledSubjects, labTimetable, tutorialTimetable, todayAttendance, dateKey, attendanceForSleepTargetDate, sleepTargetDateKey]);
-
-  const isSleepWarningLoading = useMemo(() => {
-    if (sleepDurationHours == null) return true;
-    if (isLoadingTimetable || isLoadingAttendance || isLoadingLab || isLoadingTutorial) return true;
-
-    const now = new Date();
-    const targetDateKey = format(startOfDay(now.getHours() >= 15 ? addDays(now, 1) : now), "yyyy-MM-dd");
-    const isCheckingToday = targetDateKey === dateKey;
-
-    if (isCheckingToday) {
-      return false;
-    }
-
-    return !hasLoadedSleepTargetAttendance;
-  }, [
-    sleepDurationHours,
+  const { sleepWarning, isSleepWarningLoading } = useSleepReminder({
+    student,
+    timetable,
+    enrolledSubjects,
+    labTimetable,
+    tutorialTimetable,
     isLoadingTimetable,
     isLoadingAttendance,
     isLoadingLab,
     isLoadingTutorial,
+    todayAttendance,
     dateKey,
-    hasLoadedSleepTargetAttendance,
-  ]);
+    getScheduleForDate,
+  });
 
   const isSelectedToday = isToday(selectedDate);
   const isSelectedTomorrow = isTomorrow(selectedDate);
@@ -1093,26 +931,7 @@ export default function Dashboard() {
   return (
     <>
       <DemoBanner isDemo={student?.isDemo || false} />
-      {!isSleepWarningLoading && sleepWarning && (
-        <div className="mb-2 overflow-hidden rounded-xl border border-violet-200/60 bg-gradient-to-br from-violet-50 to-indigo-50 dark:border-violet-500/20 dark:from-violet-950/40 dark:to-indigo-950/30 shadow-sm">
-          <div className="flex gap-2 px-3 py-2">
-            <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-violet-100 dark:bg-violet-900/50">
-              <Moon className="h-5 w-5 text-violet-600 dark:text-violet-400" />
-            </div>
-            <div className="min-w-0 flex-1 space-y-0.5">
-              <p className="text-sm font-semibold leading-tight text-violet-900 dark:text-violet-100">
-                Only {sleepWarning.hours > 0
-                  ? `${sleepWarning.hours}h${sleepWarning.minutes > 0 ? ` ${sleepWarning.minutes}m` : ""}`
-                  : `${sleepWarning.minutes}m`}{" "}
-                until first lecture
-              </p>
-              <p className="text-xs leading-snug text-violet-700/90 dark:text-violet-300/90 line-clamp-2">
-                Less than your usual sleep. Rest up.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
+      {!isSleepWarningLoading && sleepWarning && <SleepReminderBanner warning={sleepWarning} />}
       <div className="-mx-4 flex h-full min-w-0 flex-col overflow-hidden px-4 pb-2">
         {/* Header - matching timetable style */}
         <div className="flex items-center justify-between mb-2">
