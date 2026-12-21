@@ -67,6 +67,7 @@ import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
+import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
 import { WidgetLaunchPopup } from "@/components/widgets/WidgetLaunchPopup";
@@ -107,41 +108,6 @@ const ATTENDANCE_SOURCES: GlassSegment<"total" | "official">[] = [
 
 /** First Play Store build (1.0.362) the widget popup is shown on; older ones get the update prompt. */
 const WIDGET_POPUP_MIN_BUILD = 411;
-
-// Swipe navigation hook
-function useSwipeNavigation(onSwipeLeft: () => void, onSwipeRight: () => void) {
-  const touchStartX = useRef<number | null>(null);
-  const touchEndX = useRef<number | null>(null);
-  const minSwipeDistance = 50;
-
-  const onTouchStart = useCallback((e: React.TouchEvent) => {
-    touchEndX.current = null;
-    touchStartX.current = e.targetTouches[0].clientX;
-  }, []);
-
-  const onTouchMove = useCallback((e: React.TouchEvent) => {
-    touchEndX.current = e.targetTouches[0].clientX;
-  }, []);
-
-  const onTouchEnd = useCallback(() => {
-    if (!touchStartX.current || !touchEndX.current) return;
-
-    const distance = touchStartX.current - touchEndX.current;
-    const isLeftSwipe = distance > minSwipeDistance;
-    const isRightSwipe = distance < -minSwipeDistance;
-
-    if (isLeftSwipe) {
-      onSwipeLeft(); // Navigate to next day
-    } else if (isRightSwipe) {
-      onSwipeRight(); // Navigate to previous day
-    }
-
-    touchStartX.current = null;
-    touchEndX.current = null;
-  }, [onSwipeLeft, onSwipeRight]);
-
-  return { onTouchStart, onTouchMove, onTouchEnd };
-}
 
 const DOUBLE_BACK_PRESS_MS = 1000;
 
