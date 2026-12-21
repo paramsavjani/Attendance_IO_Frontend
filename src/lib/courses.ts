@@ -1,4 +1,5 @@
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
+import { readCachedJson } from "@/lib/offlineCache";
 
 /** Anonymous course reviews. The server never sends who wrote one. */
 
@@ -90,6 +91,9 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const fetchCourses = () => request<CourseList>("");
+
+/** The list as last loaded on this phone, for drawing before (or without) the network. */
+export const savedCourses = () => readCachedJson<CourseList>(`${API_CONFIG.BASE_URL}/api/courses`);
 
 export const fetchCourse = (code: string) => request<CourseDetail>(`/${encodeURIComponent(code)}`);
 

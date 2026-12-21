@@ -32,7 +32,7 @@ import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PdfViewer } from "@/components/placements/PdfViewer";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
-import { markAllSeen, markSeen, useUnread, useUnreadTotal } from "@/lib/placementUpdates";
+import { countUpdates, markAllSeen, markSeen, type UpdatesTab, useUnread, useUnreadTotal } from "@/lib/placementUpdates";
 import { cn } from "@/lib/utils";
 import {
   fetchExperiences,
@@ -355,7 +355,7 @@ function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompan
             >
               <span className="relative shrink-0">
                 <CompanyMark name={c.name} id={c.id} />
-                <UpdatesBadge count={unread[c.id] ?? 0} className="absolute -right-1.5 -top-2 h-5 min-w-5 text-[11px] ring-[2.5px] ring-[#121212]" />
+                <UpdatesBadge count={countUpdates(unread[c.id])} className="absolute -right-1.5 -top-2 h-5 min-w-5 text-[11px] ring-[2.5px] ring-[#121212]" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
@@ -486,7 +486,6 @@ function CompanyView({ id }: { id: string }) {
         setCompany(c);
         if (c) {
           trackPlacements("view_company", { companyId: c.id, company: c.name, from });
-          markSeen(c.id);
         }
         // Selected first; a company whose result isn't out yet opens on its roles instead of an empty list
         if (c && c.selections.length === 0 && !c.resultOn) setTab("roles");
@@ -495,6 +494,18 @@ function CompanyView({ id }: { id: string }) {
     // `from` is read once per company; it doesn't change while the page is open
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  // A notification can open this page without the list, which has the tabs' numbers
+  useEffect(() => {
+    if (from === "direct" || from === "notification") fetchPlacements().catch(() => {});
+  }, [from]);
+
+  // Each tab's updates count as read once that tab is open
+  const updates = useUnread()[id];
+  const openId = company?.id;
+  useEffect(() => {
+    if (openId && (tab === "roles" || tab === "selected" || tab === "timeline")) markSeen(openId, tab);
+  }, [openId, tab]);
 
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/placements", { replace: true }));
 
@@ -519,13 +530,14 @@ function CompanyView({ id }: { id: string }) {
   const files = c.drives.flatMap((d) => (d.jdFiles ?? []).map((f) => ({ ...f, drive: d.title, eventId: d.eventId })));
   const selected = [...c.selections.filter((x) => x.kind === "PPO"), ...c.selections.filter((x) => x.kind !== "PPO")];
   const timeline = timelineOf(c);
-  const tabs: GlassSegment<Tab>[] = [
+  const allTabs: GlassSegment<Tab>[] = [
     { value: "selected", label: "Selected", count: selected.length || undefined },
     ...(timeline.length ? [{ value: "timeline" as Tab, label: "Timeline" }] : []),
     { value: "roles", label: "Roles" },
     ...(experiences.length ? [{ value: "interviews" as Tab, label: "Interviews", count: files.length ? undefined : experiences.length }] : []),
     ...(files.length ? [{ value: "files" as Tab, label: "JD files", count: files.length }] : []),
   ];
+  const tabs = allTabs.map((t) => ({ ...t, updates: t.value === tab ? 0 : updates?.[t.value as UpdatesTab] }));
 
   return (
     <div className="flex flex-1 flex-col gap-5 pb-8">

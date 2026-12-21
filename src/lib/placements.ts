@@ -1,5 +1,6 @@
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
-import { savedSeen, setUnreadUpdates } from "@/lib/placementUpdates";
+import { readCachedJson } from "@/lib/offlineCache";
+import { PLACEMENTS_URL, savedSeen, setUnreadFrom, type UpdatesTab } from "@/lib/placementUpdates";
 
 /** This season's placement drives and results (backend: /api/placements). */
 
@@ -89,6 +90,8 @@ export interface PlacementCompanyCard {
   experienceCount?: number;
   /** New shortlists, results, drives and dates this student hasn't opened yet. */
   unreadUpdates?: number;
+  /** The same, by the tab of the company's page they are on. */
+  unreadByTab?: Partial<Record<UpdatesTab, number>>;
 }
 
 export interface PlacementCardStudent {
@@ -231,13 +234,16 @@ export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {
 /** Thrown for 403: placements are only for DAU students (not the demo login). */
 export class PlacementsForbiddenError extends Error {}
 
+/** The list as last loaded on this phone, for drawing before (or without) the network. */
+export const savedPlacements = () => readCachedJson<PlacementList>(PLACEMENTS_URL);
+
 export async function fetchPlacements(): Promise<PlacementList> {
   await savedSeen(); // so a company just opened isn't counted again
-  const res = await authenticatedFetch(`${API_CONFIG.BASE_URL}/api/placements`);
+  const res = await authenticatedFetch(PLACEMENTS_URL);
   if (res.status === 403) throw new PlacementsForbiddenError("forbidden");
   if (!res.ok) throw new Error(`Placements failed: ${res.status}`);
   const list: PlacementList = await res.json();
-  setUnreadUpdates(Object.fromEntries(list.companies.map((c) => [c.id, c.unreadUpdates ?? 0])));
+  setUnreadFrom(list);
   return list;
 }
 

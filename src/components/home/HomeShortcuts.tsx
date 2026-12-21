@@ -5,9 +5,9 @@ import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PlacementsIcon } from "@/components/placements/PlacementsIcon";
 import { CourseReviewsIcon } from "@/components/courses/CourseReviewsIcon";
 import { reviewCountText } from "@/components/courses/CoursePieces";
-import { fetchCourses } from "@/lib/courses";
+import { fetchCourses, savedCourses, type CourseList } from "@/lib/courses";
 import { cn } from "@/lib/utils";
-import { fetchPlacements } from "@/lib/placements";
+import { fetchPlacements, savedPlacements, type PlacementList } from "@/lib/placements";
 import { useUnreadTotal } from "@/lib/placementUpdates";
 
 interface HomeShortcutsProps {
@@ -19,6 +19,14 @@ interface HomeShortcutsProps {
 const tile =
   "glass glass-press flex h-12 min-w-0 items-center gap-2 rounded-xl border px-2 text-left transition-transform active:scale-[0.98]";
 
+function placementsText(list: PlacementList | null): string {
+  const s = list?.summary;
+  if (s?.averageCtcLpa != null) return `Avg ${s.averageCtcLpa.toFixed(1)} LPA · ${s.studentsSelected} placed`;
+  return s && s.studentsSelected > 0 ? `${s.studentsSelected} placed so far` : "This season";
+}
+
+const reviewsText = (list: CourseList | null) => (list && list.totalReviews > 0 ? reviewCountText(list.totalReviews) : "From students");
+
 /**
  * The shortcuts on the home screen: this season's placements on the left, course reviews on the
  * right. The demo login has neither and gets the leave planner; everyone else still has the planner
@@ -27,23 +35,17 @@ const tile =
 export function HomeShortcuts({ onPlanLeave, showPlacements = false }: HomeShortcutsProps) {
   const navigate = useNavigate();
   const unread = useUnreadTotal();
-  const [placementsDetail, setPlacementsDetail] = useState("This season");
-  const [reviewsDetail, setReviewsDetail] = useState("From students");
+  const [placementsDetail, setPlacementsDetail] = useState(() => placementsText(savedPlacements()));
+  const [reviewsDetail, setReviewsDetail] = useState(() => reviewsText(savedCourses()));
 
   useEffect(() => {
     if (!showPlacements) return;
     let cancelled = false;
     fetchPlacements()
-      .then(({ summary }) => {
-        if (cancelled) return;
-        if (summary.averageCtcLpa != null) setPlacementsDetail(`Avg ${summary.averageCtcLpa.toFixed(1)} LPA · ${summary.studentsSelected} placed`);
-        else if (summary.studentsSelected > 0) setPlacementsDetail(`${summary.studentsSelected} placed so far`);
-      })
+      .then((list) => !cancelled && setPlacementsDetail(placementsText(list)))
       .catch(() => {});
     fetchCourses()
-      .then(({ totalReviews }) => {
-        if (!cancelled && totalReviews > 0) setReviewsDetail(reviewCountText(totalReviews));
-      })
+      .then((list) => !cancelled && setReviewsDetail(reviewsText(list)))
       .catch(() => {});
     return () => {
       cancelled = true;

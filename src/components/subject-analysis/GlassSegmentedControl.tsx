@@ -1,6 +1,7 @@
 import type { KeyboardEvent } from "react";
 import type { LucideIcon } from "lucide-react";
 import { GlassTrack } from "@/components/layout/GlassTrack";
+import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { cn } from "@/lib/utils";
 
 export interface GlassSegment<T extends string> {
@@ -9,6 +10,8 @@ export interface GlassSegment<T extends string> {
   icon?: LucideIcon;
   /** A small number after the label. */
   count?: number;
+  /** New things on this tab: a red number on its top right corner. */
+  updates?: number;
 }
 
 interface Props<T extends string> {
@@ -47,7 +50,7 @@ export function GlassSegmentedControl<T extends string>({ segments, value, onCha
       className={cn("is-segments", className)}
     >
       {(lit, click) =>
-        segments.map(({ value: id, label: name, icon: Icon, count }, index) => (
+        segments.map(({ value: id, label: name, icon: Icon, count, updates = 0 }, index) => (
           <button
             key={id}
             type="button"
@@ -62,6 +65,7 @@ export function GlassSegmentedControl<T extends string>({ segments, value, onCha
               {name}
               {count != null && <span className="font-medium tabular-nums opacity-80">{count}</span>}
             </span>
+            <UpdatesBadge count={updates} className="absolute -top-2 right-0.5 h-5 min-w-5 text-[11px] ring-[2.5px] ring-background" />
           </button>
         ))
       }

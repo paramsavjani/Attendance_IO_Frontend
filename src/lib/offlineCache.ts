@@ -16,6 +16,7 @@ export const OFFLINE_HEADER = "X-Offline-Cache";
 
 const CACHEABLE_PATHS = [
   "/api/placements",
+  "/api/courses",
   "/api/user/init",
   "/api/user/me",
   "/api/student/enrollment/subjects",
