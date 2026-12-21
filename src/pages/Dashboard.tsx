@@ -57,6 +57,7 @@ import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
 import { useLabTutorialData } from "@/hooks/useLabTutorialData";
+import { useOfficialAttendance } from "@/hooks/useOfficialAttendance";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
 import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
@@ -946,57 +947,18 @@ export default function Dashboard() {
   /** Total (your tracking) vs Official (institute) — only used inside Subjects tab */
   const [subjectsAttendanceView, setSubjectsAttendanceView] = useState<"total" | "official">("total");
 
-  const [officialStats, setOfficialStats] = useState<{ subjectId: string; present: number; absent: number; total: number; percentage: number }[]>([]);
-  const [officialCutoffDate, setOfficialCutoffDate] = useState<string | null>(null);
-  const [isLoadingOfficial, setIsLoadingOfficial] = useState(false);
-
-  useEffect(() => {
-    // The Subjects tab's "Official" view, and the dashboard once classes are over (final attendance)
-    const wantsOfficial = (activeTab === "subjects" && subjectsAttendanceView === "official") || isSemesterOver;
-    if (!wantsOfficial) return;
-    const controller = new AbortController();
-    const fetchOfficial = async () => {
-      setIsLoadingOfficial(true);
-      try {
-        const response = await authenticatedFetch(`${API_CONFIG.ENDPOINTS.GET_MY_ATTENDANCE}?view=official`, {
-          signal: controller.signal,
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setOfficialStats(data.subjectStats || []);
-          setOfficialCutoffDate(data.officialCutoffDate || null);
-        }
-      } catch (err) {
-        if (err instanceof DOMException && err.name === "AbortError") return;
-        console.error("Failed to fetch official attendance:", err);
-      } finally {
-        if (!controller.signal.aborted) {
-          setIsLoadingOfficial(false);
-        }
-      }
-    };
-    fetchOfficial();
-    return () => controller.abort();
-  }, [activeTab, subjectsAttendanceView, isSemesterOver]);
-
-  const officialBySubjectId = useMemo(() => {
-    const m = new Map<string, (typeof officialStats)[number]>();
-    officialStats.forEach((s) => m.set(s.subjectId, s));
-    return m;
-  }, [officialStats]);
-
-  const formatCutoffDisplay = useCallback((iso: string | null | undefined) => {
-    if (iso == null || String(iso).trim() === "") return null;
-    const d = String(iso).slice(0, 10);
-    try {
-      return format(parseISO(d), "MMM d, yyyy");
-    } catch {
-      return d;
-    }
-  }, []);
-
-  const trackingCutoffLabel = formatCutoffDisplay(trackingOfficialCutoffDate);
-  const instituteCutoffLabel = formatCutoffDisplay(officialCutoffDate ?? trackingOfficialCutoffDate);
+  // The Subjects tab's "Official" view, and the dashboard once classes are over (final attendance)
+  const {
+    officialStats,
+    officialCutoffDate,
+    isLoadingOfficial,
+    officialBySubjectId,
+    trackingCutoffLabel,
+    instituteCutoffLabel,
+  } = useOfficialAttendance(
+    (activeTab === "subjects" && subjectsAttendanceView === "official") || isSemesterOver,
+    trackingOfficialCutoffDate,
+  );
 
   // Fetch attendance when date changes
   useEffect(() => {
