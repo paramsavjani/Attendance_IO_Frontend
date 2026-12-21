@@ -8,6 +8,8 @@ import { SubjectCard } from "@/components/attendance/SubjectCard";
 import { FinalAttendance } from "@/components/attendance/FinalAttendance";
 import { LabTutorialTab } from "@/components/dashboard/LabTutorialTab";
 import { SleepReminderBanner } from "@/components/dashboard/SleepReminderBanner";
+import { PastDateWarningDialog } from "@/components/dashboard/PastDateWarningDialog";
+import { AddClassDialog } from "@/components/dashboard/AddClassDialog";
 import {
   ChevronLeft,
   ChevronRight,
@@ -51,23 +53,6 @@ import { adoptClassCheck, canPinWidget, getWidgetCounts, refreshWidgetProgress, 
 import { PollsSheet, type PollsSheetView } from "@/components/polls/PollsSheet";
 import { PollActionDialogs } from "@/components/polls/PollActionDialogs";
 import type { Poll } from "@/types/poll";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { DemoBanner } from "@/components/DemoBanner";
 
 const HOME_TABS: GlassSegment<string>[] = [
@@ -1167,26 +1152,13 @@ export default function Dashboard() {
         onDelete={polls.remove}
       />
 
-      {/* Past Date Warning Dialog */}
-      <AlertDialog open={showPastDateWarning} onOpenChange={setShowPastDateWarning}>
-        <AlertDialogContent className="glass-float max-w-[90vw] md:max-w-md rounded-xl">
-          <AlertDialogHeader>
-            <AlertDialogTitle className="text-base">Update Past Attendance?</AlertDialogTitle>
-            <AlertDialogDescription className="text-sm">
-              You are about to update attendance for {format(selectedDate, "MMM d, yyyy")}.
-              This will modify historical records.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel onClick={() => setPendingAttendance(null)} className="glass-btn h-9 text-sm">
-              Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction onClick={confirmPastDateAttendance} className="glass-btn is-primary h-9 text-sm">
-              Yes, Update
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <PastDateWarningDialog
+        open={showPastDateWarning}
+        onOpenChange={setShowPastDateWarning}
+        selectedDate={selectedDate}
+        onCancel={() => setPendingAttendance(null)}
+        onConfirm={confirmPastDateAttendance}
+      />
 
       <LeavePlannerSheet
         open={leavePlannerOpen}
@@ -1210,55 +1182,14 @@ export default function Dashboard() {
         }
       />
 
-      {/* Add a Class Dialog */}
-      <Dialog open={addClassDialogOpen} onOpenChange={setAddClassDialogOpen}>
-        <DialogContent className="max-w-[90vw] md:max-w-md rounded-xl">
-          <DialogHeader>
-            <DialogTitle className="text-base">Add a Class</DialogTitle>
-            <DialogDescription className="text-sm">
-              Select a subject to add an extra class for {format(selectedDate, "MMM d, yyyy")}.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="max-h-[60vh] overflow-y-auto space-y-2 py-4">
-            {enrolledSubjects.length === 0 ? (
-              <p className="text-sm text-muted-foreground text-center py-4">
-                No subjects enrolled. Please enroll in subjects first.
-              </p>
-            ) : (() => {
-              // Filter out subjects that already have an extra class added for this date
-              const availableSubjects = enrolledSubjects.filter(
-                subject => !extraClassesForDate.includes(subject.id)
-              );
-
-              if (availableSubjects.length === 0) {
-                return (
-                  <p className="text-sm text-muted-foreground text-center py-4">
-                    All subjects already have extra classes added for this date.
-                  </p>
-                );
-              }
-
-              return availableSubjects.map((subject) => (
-                <button
-                  key={subject.id}
-                  onClick={() => handleAddClass(subject.id)}
-                  className="w-full flex items-center gap-3 px-4 py-3 rounded-lg bg-secondary/50 hover:bg-secondary border border-border transition-all text-left"
-                >
-                  <div
-                    className="w-3 h-3 rounded-full flex-shrink-0"
-                    style={{ backgroundColor: `hsl(${subject.color})` }}
-                  />
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm font-medium truncate">{subject.name}</p>
-                    <p className="text-xs text-muted-foreground truncate">{subject.code}</p>
-                  </div>
-                  <Plus className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                </button>
-              ));
-            })()}
-          </div>
-        </DialogContent>
-      </Dialog>
+      <AddClassDialog
+        open={addClassDialogOpen}
+        onOpenChange={setAddClassDialogOpen}
+        selectedDate={selectedDate}
+        enrolledSubjects={enrolledSubjects}
+        extraClassesForDate={extraClassesForDate}
+        onAddClass={handleAddClass}
+      />
 
     </>
   );
