@@ -1,32 +1,16 @@
-import { useState, useMemo, useEffect, useRef, useCallback, Fragment } from "react";
+import { useState, useMemo, useEffect, useRef, useCallback } from "react";
 import { Capacitor } from "@capacitor/core";
 import { trackAppEvent, useAuth } from "@/contexts/AuthContext";
 import { useAttendance } from "@/contexts/AttendanceContext";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { format, addDays } from "date-fns";
-import { FinalAttendance } from "@/components/attendance/FinalAttendance";
 import { LabTutorialTab } from "@/components/dashboard/LabTutorialTab";
+import { ScheduleTab } from "@/components/dashboard/ScheduleTab";
 import { SubjectsTab } from "@/components/dashboard/SubjectsTab";
 import { SleepReminderBanner } from "@/components/dashboard/SleepReminderBanner";
 import { PastDateWarningDialog } from "@/components/dashboard/PastDateWarningDialog";
 import { AddClassDialog } from "@/components/dashboard/AddClassDialog";
-import {
-  ChevronLeft,
-  ChevronRight,
-  CalendarSearch,
-  Sun,
-  Sunrise,
-  Loader2,
-  Check,
-  X,
-  Ban,
-  BookOpen,
-  Laptop,
-  GraduationCap,
-  Plus,
-  Trash2,
-} from "lucide-react";
-import { cn } from "@/lib/utils";
+import { CalendarSearch, Sun } from "lucide-react";
 import { Tabs, TabsContent } from "@/components/ui/tabs";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -42,8 +26,6 @@ import { useAttendanceMarking } from "@/hooks/useAttendanceMarking";
 import { useOfficialAttendance } from "@/hooks/useOfficialAttendance";
 import { useSleepReminder } from "@/hooks/useSleepReminder";
 import { useSwipeNavigation } from "@/hooks/useSwipeNavigation";
-import { formatTime, type ScheduleSlot } from "@/components/dashboard/scheduleUtils";
-import { HomeShortcuts } from "@/components/home/HomeShortcuts";
 import { LeavePlannerSheet } from "@/components/leave/LeavePlannerSheet";
 import { WidgetLaunchPopup } from "@/components/widgets/WidgetLaunchPopup";
 import { adoptClassCheck, canPinWidget, getWidgetCounts, refreshWidgetProgress, reportWidgetCounts, totalWidgets, updateWidget, type WidgetClass, type WidgetSubject } from "@/lib/widgetBridge";
@@ -461,442 +443,38 @@ export default function Dashboard() {
             onTouchMove={swipeHandlers.onTouchMove}
             onTouchEnd={swipeHandlers.onTouchEnd}
           >
-            <div className="flex items-center justify-between gap-1 glass rounded-full px-1 py-0.5">
-              <button
-                onClick={() => navigateDate("prev")}
-                className="w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
-              >
-                <ChevronLeft className="w-4 h-4" />
-              </button>
-              <div className="text-center flex items-center gap-2 min-w-0 flex-1 justify-center">
-                {isSelectedToday && <Sun className="w-3.5 h-3.5 text-warning flex-shrink-0" />}
-                {isSelectedTomorrow && <Sunrise className="w-3.5 h-3.5 text-primary flex-shrink-0" />}
-                <span className="font-semibold text-sm truncate">
-                  {isSelectedToday ? "Today" : isSelectedTomorrow ? "Tomorrow" : format(selectedDate, "EEE, MMM d")}
-                </span>
-              </div>
-              <div className="flex items-center gap-1.5 flex-shrink-0">
-                <button
-                  onClick={() => navigateDate("next")}
-                  className="w-9 h-9 rounded-full flex items-center justify-center transition-colors hover:bg-muted/50"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                {!isBeforeStartDate && (
-                  <button
-                    onClick={() => setAddClassDialogOpen(true)}
-                    className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn text-white border active:scale-[0.98] transition-all font-medium text-xs"
-                    title="Add a class"
-                  >
-                    <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-                    <span>Add class</span>
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <HomeShortcuts
-              onPlanLeave={() => setLeavePlannerOpen(true)}
+            <ScheduleTab
+              selectedDate={selectedDate}
+              dateKey={dateKey}
+              currentHour={currentHour}
+              isSelectedToday={isSelectedToday}
+              isSelectedTomorrow={isSelectedTomorrow}
+              isFutureDate={isFutureDate}
+              isBeforeStartDate={isBeforeStartDate}
+              isSemesterOver={isSemesterOver}
+              classesStartDate={classesStartDate}
+              classesEndDate={classesEndDate}
+              fullSchedule={fullSchedule}
+              firstAfternoonIndex={firstAfternoonIndex}
+              isLoadingAttendance={isLoadingAttendance}
+              enrolledSubjects={enrolledSubjects}
+              officialStats={officialStats}
+              minimumFor={minimumFor}
               showPlacements={Boolean(student) && !student?.isDemo}
+              todayAttendance={todayAttendance}
+              labTutStats={labTutStats}
+              subjectMinAttendance={subjectMinAttendance}
+              savingState={savingState}
+              deletingExtraClass={deletingExtraClass}
+              onNavigateDate={navigateDate}
+              onOpenAddClass={() => setAddClassDialogOpen(true)}
+              onPlanLeave={() => setLeavePlannerOpen(true)}
+              getAttendanceStatus={getAttendanceStatus}
+              getSubjectAttendanceInfo={getSubjectAttendanceInfo}
+              isSlotSaving={isSlotSaving}
+              onMarkAttendance={handleMarkAttendance}
+              onDeleteExtraClass={handleDeleteExtraClass}
             />
-
-            {/* Compact Notices */}
-            {isBeforeStartDate && (
-              <div className="text-center py-12">
-                <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
-                  <Sun className="w-6 h-6 text-muted-foreground/50" />
-                </div>
-                <p className="font-medium text-sm text-muted-foreground">Enjoy vacation</p>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">
-                  Classes start on {classesStartDate ? format(classesStartDate, "MMM d, yyyy") : ""}
-                </p>
-              </div>
-            )}
-
-            {!isBeforeStartDate && fullSchedule.length === 0 && isSemesterOver && officialStats.length > 0 && (
-              <FinalAttendance subjects={enrolledSubjects} stats={officialStats} minFor={minimumFor} />
-            )}
-
-            {!isBeforeStartDate && fullSchedule.length === 0 && !(isSemesterOver && officialStats.length > 0) && (
-              <div className="text-center py-12">
-                <div className="w-12 h-12 rounded-xl bg-muted/50 flex items-center justify-center mx-auto mb-3">
-                  <BookOpen className="w-6 h-6 text-muted-foreground/50" />
-                </div>
-                <p className="font-medium text-sm text-muted-foreground">{isSemesterOver ? "Semester's over" : "No classes"}</p>
-                <p className="text-xs text-muted-foreground/70 mt-0.5">
-                  {isSemesterOver && classesEndDate
-                    ? `Last class was ${format(classesEndDate, "MMM d")}. All the best for your exams!`
-                    : "Enjoy your day off!"}
-                </p>
-              </div>
-            )}
-
-            {/* Timeline Schedule - matching timetable structure */}
-            {!isBeforeStartDate && fullSchedule.length > 0 && (
-              <div className="relative">
-                {/* Vertical line */}
-                <div className="absolute left-[5px] top-4 bottom-4 w-[2px] bg-border rounded-full" />
-
-                <div className="space-y-0">
-                  {isLoadingAttendance ? (
-                    // Loading skeleton - matches card layout (5 items)
-                    Array.from({ length: 5 }).map((_, index) => (
-                      <div key={index} className="relative flex items-stretch gap-2 min-h-[80px]">
-                        <div className="flex flex-col items-center w-2.5 flex-shrink-0 relative ml-[1px]">
-                          <div className="flex-1" />
-                          <div className="w-2.5 h-2.5 rounded-full bg-muted-foreground/20 animate-pulse absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2" />
-                          <div className="flex-1" />
-                        </div>
-                        <div className="w-9 flex-shrink-0 flex flex-col justify-center gap-1">
-                          <div className="h-3 w-8 bg-muted/50 rounded animate-pulse" />
-                          <div className="h-2 w-6 bg-muted/50 rounded animate-pulse" />
-                        </div>
-                        <div className="flex-1 py-1">
-                          <div className="bg-white/40 dark:bg-black/20 border border-white/20 dark:border-white/10 backdrop-blur-md rounded-xl p-2 h-full animate-pulse flex flex-col justify-between gap-1.5 shadow-sm">
-                            <div className="flex justify-between items-start">
-                              <div className="space-y-1.5 w-full">
-                                <div className="h-3.5 w-24 bg-muted/50 rounded" />
-                                <div className="h-2.5 w-16 bg-muted/40 rounded" />
-                              </div>
-                              <div className="h-4 w-10 bg-muted/40 rounded-full" />
-                            </div>
-                            <div className="flex gap-1.5 mt-auto">
-                              <div className="flex-1 h-7 bg-muted/50 rounded-lg" />
-                              <div className="flex-1 h-7 bg-muted/50 rounded-lg" />
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ))
-                  ) : (
-                    fullSchedule.map((slot, index) => {
-                      // Handle both standard and custom time formats
-                      const timeStart = slot.startTime || (slot.time ? slot.time.split(" - ")[0] : "");
-                      const timeEnd = slot.endTime || (slot.time ? slot.time.split(" - ")[1] : "");
-                      // Parse hour from 24-hour format (only for slots with time)
-                      const startHour = timeStart ? parseInt(timeStart.split(":")[0]) : null;
-                      const isCurrent = isSelectedToday && startHour !== null && startHour === currentHour;
-                      const isExtraClass = slot.isExtraClass === true;
-                      // Position in the extra classes list (for deletion). Read from the slot
-                      // itself so it stays correct even though fullSchedule is trimmed for display.
-                      const extraClassIndex = isExtraClass ? (slot.extraListIndex ?? -1) : -1;
-
-                      // Show a divider before the first afternoon slot (only when the day
-                      // also has morning slots), separating the morning and afternoon blocks.
-                      const showAfternoonDivider = firstAfternoonIndex > 0 && index === firstAfternoonIndex;
-                      const afternoonDivider = showAfternoonDivider ? (
-                        <div className="relative flex items-center gap-2 py-1.5 pl-[1px]">
-                          <div className="w-2.5 flex-shrink-0 flex justify-center">
-                            <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40" />
-                          </div>
-                          <span className="text-[9px] font-semibold uppercase tracking-wider text-muted-foreground/60">Afternoon</span>
-                          <div className="flex-1 h-px bg-border" />
-                        </div>
-                      ) : null;
-
-                      if (!slot.subject) {
-                        // Free gap (consecutive free slots are merged in fullSchedule). Measure the break
-                        // from the previous class's real end to the next class's real start (custom slots
-                        // included), rounded to the nearest half hour, and size the row to match.
-                        const toMin = (t: string) => { const [h, m] = t.split(":").map(Number); return h * 60 + (m || 0); };
-                        const slotStart = (sl: ScheduleSlot) => sl.startTime || (sl.time ? sl.time.split(" - ")[0] : "");
-                        const slotEnd = (sl: ScheduleSlot) => sl.endTime || (sl.time ? sl.time.split(" - ")[1] : "");
-                        const prev = fullSchedule[index - 1];
-                        const next = fullSchedule[index + 1];
-                        const fromMin = prev?.subject && slotEnd(prev) ? toMin(slotEnd(prev)) : toMin(timeStart);
-                        const toMinEnd = next?.subject && slotStart(next) ? toMin(slotStart(next)) : toMin(timeEnd);
-                        const gapMin = Math.max(0, toMinEnd - fromMin);
-                        const gapHours = Math.round(gapMin / 30) / 2; // nearest 0.5 h
-                        const gapLabel = gapHours >= 1
-                          ? `${gapHours} ${gapHours === 1 ? "hr" : "hrs"}`
-                          : `${Math.max(5, Math.round(gapMin / 5) * 5)} min`;
-                        // 30 min -> ~38px, 1 h -> ~50px, 2 h -> ~74px, capped so a whole free afternoon can't swallow the screen.
-                        const gapHeight = Math.round(Math.min(96, 26 + gapMin * 0.4));
-                        return (
-                          <Fragment key={index}>
-                            {afternoonDivider}
-                            <div className="relative flex items-center gap-2" style={{ minHeight: gapHeight }}>
-                              <div className="flex items-center justify-center w-2.5 flex-shrink-0 ml-[1px]">
-                                <div className="w-1.5 h-1.5 rounded-full bg-muted-foreground/40 ring-2 ring-background" />
-                              </div>
-                              <div className="w-9 flex-shrink-0" />
-                              <div className="flex-1 min-w-0 flex items-baseline gap-1.5">
-                                <span className="text-sm font-semibold text-muted-foreground/80 tabular-nums">{gapLabel}</span>
-                                <span className="text-[11px] text-muted-foreground/60">free</span>
-                              </div>
-                            </div>
-                          </Fragment>
-                        );
-                      }
-
-                      // Get attendance status: extra classes use date-subjectId-extra-{index} (match normalized keys from API)
-                      const extraKey = `${dateKey}-${String(slot.subject.id)}-extra-${slot.extraClassIndex}`;
-                      const status = isExtraClass
-                        ? (todayAttendance[extraKey] ?? todayAttendance[`${dateKey}-${String(slot.subject.id)}`] ?? null)
-                        : getAttendanceStatus(
-                          slot.subject.id,
-                          slot.slotIndex,
-                          slot.startTime,
-                          slot.endTime,
-                          slot.isCustom
-                        );
-                      // For lab/tutorial slots, use lab/tut specific stats; otherwise use overall stats
-                      let percent = 0;
-                      let needsAttention = false;
-                      if (slot.type === "lab" || slot.type === "tutorial") {
-                        // Use lab/tutorial specific stats
-                        const labTutStat = labTutStats[slot.subject.id];
-                        if (labTutStat) {
-                          percent = labTutStat.percentage || 0;
-                          const minRequired = subjectMinAttendance[slot.subject.id] ?? slot.subject.minimumCriteria ?? 75;
-                          needsAttention = percent < minRequired;
-                        } else {
-                          // Fallback to overall stats if lab/tut stats not available
-                          const { percent: overallPercent, needsAttention: overallNeedsAttention } = getSubjectAttendanceInfo(slot.subject.id);
-                          percent = overallPercent;
-                          needsAttention = overallNeedsAttention;
-                        }
-                      } else {
-                        // Use overall stats for regular lectures
-                        const { percent: overallPercent, needsAttention: overallNeedsAttention } = getSubjectAttendanceInfo(slot.subject.id);
-                        percent = overallPercent;
-                        needsAttention = overallNeedsAttention;
-                      }
-                      // Check if this specific slot is being saved
-                      const isSaving = isSlotSaving(
-                        slot.subject.id,
-                        slot.slotIndex,
-                        slot.startTime,
-                        slot.endTime,
-                        isExtraClass,
-                        isExtraClass ? slot.extraClassIndex : undefined
-                      );
-
-                      return (
-                        <Fragment key={index}>
-                        {afternoonDivider}
-                        <div
-                          className="relative flex items-stretch gap-2 min-h-[64px] transition-all duration-300"
-                        >
-
-
-                          {/* Dot */}
-                          <div className="flex flex-col items-center w-2.5 flex-shrink-0 relative ml-[1px]">
-                            <div className="flex-1" />
-                            <div
-                              className={cn(
-                                "flex-shrink-0 absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 transition-all",
-                                status === 'present' ? "w-2.5 h-2.5 rounded-full bg-emerald-500" :
-                                  status === 'absent' ? "w-2.5 h-2.5 rounded-full bg-destructive" :
-                                    status === 'cancelled' ? "w-2.5 h-2.5 rounded-full bg-muted-foreground" :
-                                      isCurrent ? "w-3 h-3 rounded-full bg-primary" :
-                                        "w-2.5 h-2.5 rounded-full bg-neutral-500"
-                              )}
-                            >
-                            </div>
-                            <div className="flex-1" />
-                          </div>
-
-                          {/* Time */}
-                          <div className="w-9 flex-shrink-0 flex flex-col justify-center">
-                            {isExtraClass ? (
-                              <p className="text-[9px] text-muted-foreground/70 italic">Extra</p>
-                            ) : (
-                              <>
-                                <p className={cn(
-                                  "text-xs font-semibold leading-none transition-colors",
-                                  isCurrent && "text-primary"
-                                )}>{formatTime(timeStart)}</p>
-                                <p className="text-[9px] text-muted-foreground">{formatTime(timeEnd)}</p>
-                                {slot.isCustom && (
-                                  <p className="text-[8px] text-warning mt-0.5">Custom</p>
-                                )}
-                              </>
-                            )}
-                          </div>
-
-                          {/* Content */}
-                          <div className="flex-1 min-w-0 py-1 relative">
-                            <div className={cn(
-                              "bg-card rounded-lg p-2 h-full transition-all relative overflow-hidden",
-                              status === 'cancelled'
-                                ? "border border-dashed border-muted-foreground/30 bg-muted/30"
-                                : isCurrent
-                                  ? "border-2 border-primary/50 shadow-[0_0_20px_rgba(99,102,241,0.15)]"
-                                  : needsAttention
-                                    ? "border border-red-500/30 bg-gradient-to-br from-red-500/5 to-transparent shadow-[0_4px_20px_-4px_rgba(239,68,68,0.1)] relative group"
-
-                                    : "border border-border"
-                            )}>
-                              {/* Subject info */}
-                              <div className={cn(
-                                "flex items-start justify-between gap-1.5 mb-1.5",
-                                status === 'cancelled' && "opacity-50"
-                              )}>
-                                <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-1.5 mb-0.5">
-                                    <p className={cn(
-                                      "text-xs font-medium truncate",
-                                      status === 'cancelled' && "line-through decoration-muted-foreground/50"
-                                    )}>{slot.subject.name}</p>
-                                    {/* Lab/Tutorial badge */}
-                                    {slot.type === "lab" && (
-                                      <div className="px-1.5 py-0.5 rounded-md bg-blue-500/20 border border-blue-500/30 flex items-center gap-0.5 flex-shrink-0">
-                                        <Laptop className="w-2.5 h-2.5 text-blue-400" />
-                                        <span className="text-[9px] font-medium text-blue-400">Lab</span>
-                                      </div>
-                                    )}
-                                    {slot.type === "tutorial" && (
-                                      <div className="px-1.5 py-0.5 rounded-md bg-purple-500/20 border border-purple-500/30 flex items-center gap-0.5 flex-shrink-0">
-                                        <GraduationCap className="w-2.5 h-2.5 text-purple-400" />
-                                        <span className="text-[9px] font-medium text-purple-400">Tut</span>
-                                      </div>
-                                    )}
-                                  </div>
-                                  <p className="text-[10px] text-muted-foreground leading-tight">
-                                    {slot.isCustom && (slot.type === "lab" || slot.type === "tutorial")
-                                      ? (slot.location || slot.subject.code)
-                                      : (slot.location || slot.subject.classroomLocation || slot.subject.lecturePlace || slot.subject.code)}
-                                  </p>
-                                </div>
-                                {/* Cancelled badge or Attendance percentage badge */}
-                                {status === 'cancelled' ? (
-                                  <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted-foreground/10 flex-shrink-0">
-                                    <Ban className="w-2.5 h-2.5 text-muted-foreground" />
-                                    <span className="text-[10px] font-medium text-muted-foreground">Cancelled</span>
-                                  </div>
-                                ) : (
-                                  <div className={cn(
-                                    "flex items-center gap-0.5 px-1.5 py-0.5 rounded-full flex-shrink-0",
-                                    needsAttention
-                                      ? "bg-gradient-to-r from-destructive/15 to-orange-500/15"
-                                      : percent >= 85
-                                        ? "bg-gradient-to-r from-emerald-500/15 to-green-500/15"
-                                        : "bg-gradient-to-r from-primary/10 to-blue-500/10"
-                                  )}>
-                                    <span className={cn(
-                                      "text-xs font-bold tabular-nums",
-                                      needsAttention
-                                        ? "text-destructive"
-                                        : percent >= 85
-                                          ? "text-emerald-600"
-                                          : "text-primary"
-                                    )}>
-                                      {Math.round(percent)}%
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Action buttons */}
-                              <div className="flex items-center gap-1">
-                                <button
-                                  onClick={() => handleMarkAttendance(
-                                    index,
-                                    slot.subject!.id,
-                                    "present",
-                                    isExtraClass ? null : slot.slotIndex,
-                                    isExtraClass ? undefined : slot.startTime,
-                                    isExtraClass ? undefined : slot.endTime,
-                                    isExtraClass,
-                                    isExtraClass ? slot.extraClassIndex : undefined
-                                  )}
-                                  disabled={isSaving || isFutureDate}
-                                  className={cn(
-                                    "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
-                                    status === 'present'
-                                      ? "bg-emerald-500 text-white"
-                                      : "bg-secondary disabled:opacity-40"
-                                  )}
-                                >
-                                  {isSaving && savingState?.action === 'present' ? (
-                                    <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                  ) : (
-                                    <Check className="w-2.5 h-2.5" />
-                                  )}
-                                  Present
-                                </button>
-                                <button
-                                  onClick={() => handleMarkAttendance(
-                                    index,
-                                    slot.subject!.id,
-                                    "absent",
-                                    isExtraClass ? null : slot.slotIndex,
-                                    isExtraClass ? undefined : slot.startTime,
-                                    isExtraClass ? undefined : slot.endTime,
-                                    isExtraClass,
-                                    isExtraClass ? slot.extraClassIndex : undefined
-                                  )}
-                                  disabled={isSaving}
-                                  className={cn(
-                                    "flex-1 h-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center gap-0.5",
-                                    status === 'absent'
-                                      ? "bg-destructive text-white"
-                                      : "bg-secondary disabled:opacity-40"
-                                  )}
-                                >
-                                  {isSaving && savingState?.action === 'absent' ? (
-                                    <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                  ) : (
-                                    <X className="w-2.5 h-2.5" />
-                                  )}
-                                  Absent
-                                </button>
-                                {isExtraClass ? (
-                                  <button
-                                    onClick={() => handleDeleteExtraClass(slot.subject!.id, extraClassIndex, slot.extraClassIndex)}
-                                    disabled={deletingExtraClass?.subjectId === slot.subject!.id && deletingExtraClass?.index === extraClassIndex}
-                                    className={cn(
-                                      "h-7 w-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center",
-                                      "bg-destructive/10 hover:bg-destructive/20 text-destructive border border-destructive/20",
-                                      deletingExtraClass?.subjectId === slot.subject!.id && deletingExtraClass?.index === extraClassIndex && "opacity-50"
-                                    )}
-                                    title="Delete Extra Class"
-                                  >
-                                    {deletingExtraClass?.subjectId === slot.subject!.id && deletingExtraClass?.index === extraClassIndex ? (
-                                      <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                    ) : (
-                                      <Trash2 className="w-2.5 h-2.5" />
-                                    )}
-                                  </button>
-                                ) : (
-                                  <button
-                                    onClick={() => handleMarkAttendance(
-                                      index,
-                                      slot.subject!.id,
-                                      "cancelled",
-                                      slot.slotIndex,
-                                      slot.startTime,
-                                      slot.endTime,
-                                      false
-                                    )}
-                                    disabled={isSaving}
-                                    className={cn(
-                                      "h-7 w-7 rounded-md text-[10px] font-medium transition-all flex items-center justify-center",
-                                      status === 'cancelled'
-                                        ? "bg-muted-foreground text-white"
-                                        : "bg-secondary"
-                                    )}
-                                    title="Cancelled"
-                                  >
-                                    {isSaving && savingState?.action === 'cancelled' ? (
-                                      <Loader2 className="w-2.5 h-2.5 animate-spin" />
-                                    ) : (
-                                      <Ban className="w-2.5 h-2.5" />
-                                    )}
-                                  </button>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        </div>
-                        </Fragment>
-                      );
-                    })
-                  )}
-                </div>
-              </div>
-            )}
           </TabsContent>
 
           <TabsContent value="lab-tutorial" className="mt-4 min-w-0 flex-1 overflow-y-auto overflow-x-hidden space-y-2 data-[state=active]:animate-in data-[state=active]:fade-in-0 data-[state=active]:slide-in-from-bottom-1 data-[state=active]:duration-200">
