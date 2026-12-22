@@ -12,3 +12,5 @@ Allow: /
 
 User-agent: *
 Allow: /
+
+Sitemap: https://attendanceio.paramsavjani.in/sitemap.xml

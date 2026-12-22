@@ -1,6 +1,8 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { Capacitor } from "@capacitor/core";
 import { useAuth } from "@/contexts/AuthContext";
+import { AboutAttendanceIO } from "@/components/auth/AboutAttendanceIO";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
@@ -171,6 +173,8 @@ export default function Login() {
             </p>
           </div>
         </div>
+
+        {!Capacitor.isNativePlatform() && <AboutAttendanceIO />}
 
         {/* Footer - Mobile optimized */}
         <div className="mt-6 sm:mt-8 text-center">
