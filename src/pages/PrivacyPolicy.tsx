@@ -133,7 +133,7 @@ export default function PrivacyPolicy() {
                 <li>Authenticate your identity and manage your account</li>
                 <li>Store and process your attendance data</li>
                 <li>Generate analytics and reports about your attendance</li>
-                <li>Send you notifications related to your attendance (if enabled)</li>
+                <li>Send you notifications about your attendance, class polls and placement updates (if enabled)</li>
                 <li>Improve our application and user experience</li>
                 <li>Respond to your inquiries and provide customer support</li>
                 <li>Answer your questions through the AI assistant</li>

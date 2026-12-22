@@ -24,6 +24,8 @@ interface Student {
   afterLectureReminderEnabled?: boolean;
   /** Push when a classmate asks a poll in one of my subjects. */
   pollNotificationsEnabled?: boolean;
+  /** Push for new placement updates: new companies, shortlists and results. */
+  placementNotificationsEnabled?: boolean;
 }
 
 interface EnrolledSubject {
@@ -85,6 +87,7 @@ function toStudent(userData: any): Student {
     dailyReminderHours: Array.isArray(userData.dailyReminderHours) ? userData.dailyReminderHours : [],
     afterLectureReminderEnabled: userData.afterLectureReminderEnabled !== false,
     pollNotificationsEnabled: userData.pollNotificationsEnabled !== false,
+    placementNotificationsEnabled: userData.placementNotificationsEnabled !== false,
   };
 }
 

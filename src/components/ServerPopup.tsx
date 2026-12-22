@@ -28,7 +28,7 @@ import { PopupYearChart } from "@/components/PopupYearChart";
 import { PopupPollPreview } from "@/components/polls/PopupPollPreview";
 
 /** Features this web bundle ships; sent with the popups request. Add a name when a popup needs it. */
-const SUPPORTED_FEATURES = ["polls", "placements", "experiences"];
+const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications"];
 import confetti from "canvas-confetti";
 
 /**

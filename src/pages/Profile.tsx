@@ -67,6 +67,7 @@ export default function Profile() {
   const [dailyReminderHours, setDailyReminderHours] = useState<number[]>([]);
   const [afterLectureReminderEnabled, setAfterLectureReminderEnabled] = useState(true);
   const [pollNotificationsEnabled, setPollNotificationsEnabled] = useState(true);
+  const [placementNotificationsEnabled, setPlacementNotificationsEnabled] = useState(true);
   const [classCheckOnPhone, setClassCheckOnPhone] = useState(false);
   const [classCheckEnabled, setClassCheckEnabled] = useState<boolean | null>(null);
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -372,12 +373,22 @@ export default function Profile() {
     setDailyReminderHours(student?.dailyReminderHours ?? []);
     setAfterLectureReminderEnabled(student?.afterLectureReminderEnabled !== false);
     setPollNotificationsEnabled(student?.pollNotificationsEnabled !== false);
+    setPlacementNotificationsEnabled(student?.placementNotificationsEnabled !== false);
     setShowNotificationPreferences(true);
     // On builds that ask after class on the phone, that is where this setting lives
     void getClassCheck().then((onPhone) => {
       if (onPhone !== null && hasAdoptedClassCheck(student?.id)) setAfterLectureReminderEnabled(onPhone);
     });
   };
+
+  // "/profile?notifications=1" (the placement notifications popup) lands straight in these settings.
+  // Cleared through window.history: a router change would remount the page and close them again.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("notifications")) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    openNotificationPreferences();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   const rateApp = async () => {
     try {
@@ -397,7 +408,8 @@ export default function Profile() {
       ? classCheckEnabled
       : student?.afterLectureReminderEnabled !== false;
   const notificationsOn =
-    (student?.dailyReminderHours?.length ?? 0) + (afterLectureOn ? 1 : 0) + (student?.pollNotificationsEnabled !== false ? 1 : 0);
+    (student?.dailyReminderHours?.length ?? 0) + (afterLectureOn ? 1 : 0) + (student?.pollNotificationsEnabled !== false ? 1 : 0) +
+    (student?.placementNotificationsEnabled !== false ? 1 : 0);
   const noSubjects = enrolledSubjects.length === 0;
 
   return (
@@ -462,7 +474,7 @@ export default function Profile() {
             icon={Bell}
             tint="bg-amber-500/15 text-amber-400"
             label="Notifications"
-            detail="Reminders, after class and polls"
+            detail="Reminders, polls and placements"
             value={`${notificationsOn} on`}
             onClick={openNotificationPreferences}
           />
@@ -984,6 +996,21 @@ export default function Profile() {
                 className="data-[state=unchecked]:bg-zinc-500 data-[state=unchecked]:border-zinc-500"
               />
             </label>
+            <label
+              htmlFor="placement-updates"
+              className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+            >
+              <div className="space-y-0.5 pointer-events-none">
+                <span className="text-xs font-semibold block">Placement updates</span>
+                <p className="text-[11px] text-muted-foreground">Notify me about new companies, shortlists and results</p>
+              </div>
+              <Switch
+                id="placement-updates"
+                checked={placementNotificationsEnabled}
+                onCheckedChange={setPlacementNotificationsEnabled}
+                className="data-[state=unchecked]:bg-zinc-500 data-[state=unchecked]:border-zinc-500"
+              />
+            </label>
           </div>
           <div className="p-2.5 pt-2 flex gap-1.5">
             <Button
@@ -1008,6 +1035,7 @@ export default function Profile() {
                       dailyReminderHours,
                       afterLectureReminderEnabled: onPhone ? false : afterLectureReminderEnabled,
                       pollNotificationsEnabled,
+                      placementNotificationsEnabled,
                     }),
                   });
                   if (!res.ok) {
