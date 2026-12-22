@@ -226,6 +226,14 @@ html.sunrise-active .gemini-border::before {
   backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
   -webkit-backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
 }
+/* A hole for the drop, sized and moved by GlassTrack. no-clip keeps the bar's shadow */
+.tab-bar:not(.is-segments) > .nav-glass.is-lens {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 89 70' preserveAspectRatio='none'%3E%3Crect width='89' height='70' rx='35'/%3E%3C/svg%3E"), linear-gradient(#000 0 0);
+  mask-repeat: no-repeat, repeat;
+  mask-size: 0 0, 100% 100%;
+  mask-clip: no-clip;
+  mask-composite: exclude;
+}
 html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 9% / 0.88);
   backdrop-filter: none;
@@ -260,8 +268,43 @@ html.sunrise-active .nav-glass.is-lens {
     inset 0 -1px 0 hsl(0 0% 100% / 0.12);
 }
 .tab-drop.is-lens {
-  backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
-  -webkit-backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
+  background: none;
+  box-shadow: 0 8px 22px hsl(0 0% 0% / 0.45);
+  backdrop-filter: var(--lens) saturate(190%) brightness(1.2);
+  -webkit-backdrop-filter: var(--lens) saturate(190%) brightness(1.2);
+}
+/* The crystal edge: a bright rim that catches light at two corners, with a trace of rainbow, and its glow inside */
+.tab-bar:not(.is-segments) > .tab-drop.is-lens::before,
+.tab-bar:not(.is-segments) > .tab-drop.is-lens::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+.tab-bar:not(.is-segments) > .tab-drop.is-lens::before {
+  padding: 2px;
+  background: conic-gradient(
+    from 300deg,
+    hsl(0 0% 100%),
+    hsl(195 100% 85% / 0.75) 9%,
+    hsl(0 0% 100% / 0.16) 22%,
+    hsl(0 0% 100% / 0.12) 38%,
+    hsl(280 90% 85% / 0.6) 46%,
+    hsl(0 0% 100% / 0.87) 52%,
+    hsl(40 100% 82% / 0.6) 58%,
+    hsl(0 0% 100% / 0.12) 70%,
+    hsl(0 0% 100% / 0.16) 88%,
+    hsl(0 0% 100%)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+.tab-bar:not(.is-segments) > .tab-drop.is-lens::after {
+  box-shadow:
+    inset 0 0 7px hsl(0 0% 100% / 0.28),
+    inset 3px 4px 6px -3px hsl(0 0% 100% / 0.55),
+    inset -3px -4px 6px -3px hsl(0 0% 100% / 0.4);
 }
 
 .tab-item {
