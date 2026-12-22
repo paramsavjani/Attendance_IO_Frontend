@@ -4,8 +4,7 @@ import { BAR_INSET, BarSize, Frame, TabBarMotion } from "@/lib/tabBarMotion";
 import { cn } from "@/lib/utils";
 
 const BAR_SHAPE = { bezel: 22, depth: 54 };
-/** Clear in the middle with a soft rim, so the label inside stays readable up to the edge. */
-const DROP_SHAPE = { bezel: 13, depth: 6, zoom: 1.14 };
+const DROP_SHAPE = { bezel: 20, depth: 18, zoom: 1.16 };
 /** For small text: a softer rim, so letters are not torn at the edge. */
 const CALM_SHAPE = { bezel: 12, depth: 3, zoom: 1.16 };
 const LEVELS = 12;
@@ -241,7 +240,7 @@ export function GlassTrack({
       ) : (
         <>
           <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.2} fringe={0.12} />
-          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.25} fringe={0.02} />
+          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.4} fringe={0.04} />
         </>
       )}
     </div>
