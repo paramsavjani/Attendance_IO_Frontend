@@ -4,8 +4,7 @@ import { BAR_INSET, BarSize, Frame, TabBarMotion } from "@/lib/tabBarMotion";
 import { cn } from "@/lib/utils";
 
 const BAR_SHAPE = { bezel: 22, depth: 54 };
-/** A water drop: clear and magnifying, the bend kept to the rim so the label inside stays readable. */
-const DROP_SHAPE = { bezel: 12, depth: 7, zoom: 1.22 };
+const DROP_SHAPE = { bezel: 20, depth: 18, zoom: 1.16 };
 /** For small text: a softer rim, so letters are not torn at the edge. */
 const CALM_SHAPE = { bezel: 12, depth: 3, zoom: 1.16 };
 const LEVELS = 12;
@@ -73,14 +72,6 @@ export function GlassTrack({
     return [
       [pill, { transform: place(m.tabWidth / 2, pillHeight / 2), opacity: f.fill }],
       [drop, { transform: dropped, opacity: f.glass }],
-      // The bar's glass opens under the drop, so the page shows through it clear (the mask is in index.css)
-      [
-        glass,
-        {
-          maskSize: `${2 * f.halfWidth * f.glass}px ${2 * f.halfHeight * f.glass}px, 100% 100%`,
-          maskPosition: `${f.x - f.halfWidth * f.glass}px ${BAR_INSET + pillHeight / 2 - f.halfHeight * f.glass}px, 0 0`,
-        },
-      ],
     ] as const;
   };
 
@@ -249,7 +240,7 @@ export function GlassTrack({
       ) : (
         <>
           <Lens name="bar-lens" target={glass} shape={BAR_SHAPE} blur={2.2} fringe={0.12} />
-          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0} fringe={0.03} />
+          <Lens name="drop-lens" target={drop} shape={DROP_SHAPE} blur={0.4} fringe={0.04} />
         </>
       )}
     </div>

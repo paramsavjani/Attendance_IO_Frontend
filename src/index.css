@@ -226,14 +226,6 @@ html.sunrise-active .gemini-border::before {
   backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
   -webkit-backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
 }
-/* A hole for the drop, sized and moved by GlassTrack. no-clip keeps the bar's shadow */
-.tab-bar:not(.is-segments) > .nav-glass.is-lens {
-  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 89 70' preserveAspectRatio='none'%3E%3Crect width='89' height='70' rx='35'/%3E%3C/svg%3E"), linear-gradient(#000 0 0);
-  mask-repeat: no-repeat, repeat;
-  mask-size: 0 0, 100% 100%;
-  mask-clip: no-clip;
-  mask-composite: exclude;
-}
 html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 9% / 0.88);
   backdrop-filter: none;
@@ -247,40 +239,31 @@ html.sunrise-active .nav-glass.is-lens {
 }
 .tab-pill {
   width: var(--tab);
-  /* Clear glass: hardly any fill and no glow inside, so its thin bright edge is what shows it */
-  background: hsl(0 0% 100% / 0.055);
+  /* A bead of near-neutral glass with a hint of the tab's colour, the same thin edge all round */
+  background: hsl(234 24% 86% / 0.1);
   box-shadow:
-    inset 0 0 0 1px hsl(0 0% 100% / 0.2),
-    inset 0 1px 0 hsl(0 0% 100% / 0.22),
-    0 1px 3px hsl(0 0% 0% / 0.35);
+    inset 0 0 0 1px hsl(234 36% 96% / 0.24),
+    inset 0 0 12px hsl(234 36% 92% / 0.1),
+    0 2px 8px hsl(0 0% 0% / 0.3),
+    0 1px 2px hsl(0 0% 0% / 0.25);
 }
 .tab-bar[data-none] .tab-pill {
   visibility: hidden;
 }
 .tab-drop {
   opacity: 0;
-  background: linear-gradient(to bottom, hsl(0 0% 100% / 0.07), hsl(0 0% 100% / 0.02) 45%, hsl(0 0% 100% / 0.04));
+  background: radial-gradient(110% 110% at 50% 0%, hsl(0 0% 100% / 0.16), hsl(0 0% 100% / 0.05) 55%, hsl(0 0% 100% / 0.1));
   box-shadow:
     0 8px 24px hsl(0 0% 0% / 0.45),
     0 2px 6px hsl(0 0% 0% / 0.3),
     inset 0 0 0 1px hsl(0 0% 100% / 0.34),
     inset 0 1px 0 hsl(0 0% 100% / 0.4),
-    inset 0 -1px 0 hsl(0 0% 100% / 0.12);
+    inset 0 -2px 6px hsl(0 0% 0% / 0.18),
+    inset 0 0 12px hsl(0 0% 100% / 0.14);
 }
-/* A water drop: soft light on top, light gathered at the bottom, a deeper shadow under it */
 .tab-drop.is-lens {
-  background:
-    radial-gradient(60% 30% at 50% 104%, hsl(0 0% 100% / 0.22), transparent),
-    radial-gradient(75% 40% at 50% -8%, hsl(0 0% 100% / 0.2), transparent);
-  box-shadow:
-    0 14px 28px hsl(0 0% 0% / 0.6),
-    0 3px 8px hsl(0 0% 0% / 0.4),
-    inset 0 0 0 1px hsl(0 0% 100% / 0.2),
-    inset 0 2px 2px -1px hsl(0 0% 100% / 0.7),
-    inset 0 -5px 8px -5px hsl(0 0% 100% / 0.65),
-    inset 0 0 14px hsl(0 0% 0% / 0.35);
-  backdrop-filter: var(--lens) saturate(170%) brightness(1.18);
-  -webkit-backdrop-filter: var(--lens) saturate(170%) brightness(1.18);
+  backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
+  -webkit-backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
 }
 
 .tab-item {
