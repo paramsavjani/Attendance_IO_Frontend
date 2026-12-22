@@ -8,6 +8,15 @@ const NotFound = () => {
     console.error("404 Error: User attempted to access non-existent route:", location.pathname);
   }, [location.pathname]);
 
+  // The server answers 200 for every address, so this is what tells Google not to list a wrong one
+  useEffect(() => {
+    const tag = document.createElement("meta");
+    tag.name = "robots";
+    tag.content = "noindex";
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, []);
+
   return (
     <div className="flex min-h-screen items-center justify-center bg-muted safe-area-top">
       <div className="text-center">

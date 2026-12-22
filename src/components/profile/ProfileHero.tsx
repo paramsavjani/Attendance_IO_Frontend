@@ -167,7 +167,7 @@ export function ProfileHero({ name, rollNumber, pictureUrl, hasUploadedPicture, 
           <button
             type="button"
             onClick={() => setSheetOpen(false)}
-            className="mx-4 mt-3 h-12 rounded-2xl bg-white/[0.05] text-[15px] font-semibold text-white transition active:bg-white/10"
+            className="glass-btn mx-4 mt-3 h-12 rounded-2xl text-[15px] font-semibold text-white transition"
           >
             Cancel
           </button>
@@ -185,7 +185,7 @@ export function ProfileHero({ name, rollNumber, pictureUrl, hasUploadedPicture, 
             <button
               type="button"
               onClick={choosePhoto}
-              className="flex h-11 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-neutral-900 transition active:scale-95"
+              className="glass-btn is-strong text-white flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition active:scale-95"
             >
               <Pencil className="h-4 w-4" strokeWidth={2.5} />
               Edit photo

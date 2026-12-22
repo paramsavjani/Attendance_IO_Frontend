@@ -3,12 +3,16 @@ import { useSearchParams } from "react-router-dom";
 
 import { useNavigate } from "react-router-dom";
 import { Input } from "@/components/ui/input";
-import { Search as SearchIcon, ChevronLeft, ChevronDown, X, Trash2, ArrowRight } from "lucide-react";
+import { Search as SearchIcon, ChevronLeft, ChevronDown, ChevronRight, X, Trash2, ArrowRight, Briefcase, Loader2 } from "lucide-react";
 import { SparkIcon } from "@/components/assistant/AssistantFab";
 import { useAuth } from "@/contexts/AuthContext";
 import { originOf, revealFrom, type RevealOrigin } from "@/lib/revealTransition";
 import { trackAppEvent } from "@/contexts/AuthContext";
 import { SubjectCard } from "@/components/attendance/SubjectCard";
+import { AttendanceComparison } from "@/components/attendance/FinalAttendance";
+import { SearchPlacementCards } from "@/components/placements/SearchPlacementCards";
+import { CourseReviewsEntry } from "@/components/courses/CoursePieces";
+import { companyLogo } from "@/lib/companyLogos";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SemesterSelector, availableSemesters, Semester } from "@/components/filters/SemesterSelector";
@@ -16,6 +20,7 @@ import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { toast } from "sonner";
 import { hexToHslLightened, cn } from "@/lib/utils";
 import { Capacitor } from "@capacitor/core";
+import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
 import { PhotoViewer } from "@/components/PhotoViewer";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { photoThumb } from "@/lib/photoUrl";
@@ -29,6 +34,10 @@ interface Student {
   markedLectures?: number;
   presentLectures?: number;
   attendancePercentage?: number | null;
+  /** INSTITUTE: the official record; STUDENT: what they marked in the app (when the institute has none). */
+  attendanceSource?: "INSTITUTE" | "STUDENT" | null;
+  /** Their best announced offer this season (DAU accounts only); absent = nothing announced yet. */
+  placement?: { companyId: string; company: string; kind: string; ctcLpa: number | null; offers: number } | null;
 }
 
 interface SubjectAttendance {
@@ -81,6 +90,7 @@ export default function Search() {
   const { student: me } = useAuth();
   const assistantAllowed = !me?.isDemo;
   const [searchParams, setSearchParams] = useSearchParams();
+  const { openPhoto, viewer } = useStudentPhoto("search_list");
   const studentIdParam = searchParams.get("studentId");
 
   const [query, setQuery] = useState("");
@@ -89,9 +99,15 @@ export default function Search() {
   const [selectedSemester, setSelectedSemester] = useState<Semester | null>(null);
   const [students, setStudents] = useState<Student[]>([]);
   const [isSearching, setIsSearching] = useState(false);
+  // Infinite scroll: the next 10 load when the end of the list comes into view
+  const [hasMore, setHasMore] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const searchedQuery = useRef("");
+  const loadMoreRef = useRef<HTMLDivElement>(null);
   const [attendanceData, setAttendanceData] = useState<StudentAttendanceData | null>(null);
   const [isLoadingAttendance, setIsLoadingAttendance] = useState(false);
-  const [attendanceSource, setAttendanceSource] = useState<"STUDENT" | "INSTITUTE">("STUDENT");
+  // A profile opens on the institute's official attendance; "Student Marked" is one tap away
+  const [attendanceSource, setAttendanceSource] = useState<"STUDENT" | "INSTITUTE">("INSTITUTE");
   const [currentSemester, setCurrentSemester] = useState<{ year: number; type: string } | null>(null);
 
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
@@ -214,6 +230,8 @@ export default function Search() {
       }
     } else {
       setSelectedStudent(null);
+      // Leaving a profile: the next one opens on institute data again
+      setAttendanceSource("INSTITUTE");
     }
   }, [studentIdParam, students, setSearchParams]);
 
@@ -320,15 +338,20 @@ export default function Search() {
 
   // ── Live search with debounce ────────────────────────────────────────────────
 
+  const PAGE_SIZE = 10;
+
   useEffect(() => {
     const searchStudents = async () => {
       if (query.trim().length === 0) {
+        searchedQuery.current = "";
         setStudents([]);
+        setHasMore(false);
         return;
       }
       if (query.trim().length < 2) return;
 
       setIsSearching(true);
+      searchedQuery.current = query;
       try {
         const response = await authenticatedFetch(
           `${API_CONFIG.ENDPOINTS.SEARCH_STUDENTS}?query=${encodeURIComponent(query)}`,
@@ -336,8 +359,10 @@ export default function Search() {
         );
 
         if (response.ok) {
-          const data = await response.json();
+          const data: Student[] = await response.json();
+          if (searchedQuery.current !== query) return;
           setStudents(data);
+          setHasMore(data.length >= PAGE_SIZE);
           trackAppEvent("search_performed", {
             query: query.trim(),
             resultsCount: data.length,
@@ -356,6 +381,39 @@ export default function Search() {
     const id = setTimeout(searchStudents, 300);
     return () => clearTimeout(id);
   }, [query]);
+
+  // The next page, appended when the bottom of the list scrolls into view
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el || !hasMore || isSearching) return;
+    const observer = new IntersectionObserver(
+      async (entries) => {
+        if (!entries[0]?.isIntersecting || loadingMore) return;
+        const q = searchedQuery.current;
+        setLoadingMore(true);
+        try {
+          const response = await authenticatedFetch(
+            `${API_CONFIG.ENDPOINTS.SEARCH_STUDENTS}?query=${encodeURIComponent(q)}&offset=${students.length}`,
+            { credentials: "include" }
+          );
+          if (!response.ok || searchedQuery.current !== q) return;
+          const data: Student[] = await response.json();
+          const seen = new Set(students.map((s) => s.id));
+          const fresh = data.filter((s) => !seen.has(s.id));
+          setStudents((prev) => [...prev, ...fresh]);
+          // A page with nothing new means the end (or a server that doesn't page yet)
+          setHasMore(data.length >= PAGE_SIZE && fresh.length > 0);
+        } catch {
+          // Leave hasMore as is; scrolling back down tries again
+        } finally {
+          setLoadingMore(false);
+        }
+      },
+      { rootMargin: "240px 0px" }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasMore, isSearching, loadingMore, students.length]);
 
   // ── Fetch attendance when a student is selected ──────────────────────────────
 
@@ -482,18 +540,9 @@ export default function Search() {
             className="absolute top-1 bottom-1 rounded-xl bg-white/80 dark:bg-white/10 shadow-[0_4px_20px_-2px_rgba(0,0,0,0.1)] dark:shadow-[0_4px_20px_-2px_rgba(0,0,0,0.3)] backdrop-blur-xl border border-white/20 transition-all duration-300 ease-spring"
             style={{
               width: "calc((100% - 12px) / 2)",
-              left: attendanceSource === "STUDENT" ? "4px" : "calc(50% + 2px)",
+              left: attendanceSource === "INSTITUTE" ? "4px" : "calc(50% + 2px)",
             }}
           />
-          <button
-            onClick={() => setAttendanceSource("STUDENT")}
-            className={cn(
-              "flex-1 py-1.5 px-3 rounded-xl text-sm font-medium transition-colors duration-200 relative z-10",
-              attendanceSource === "STUDENT" ? "text-foreground" : "text-muted-foreground"
-            )}
-          >
-            Student Marked
-          </button>
           <button
             onClick={() => setAttendanceSource("INSTITUTE")}
             className={cn(
@@ -502,6 +551,15 @@ export default function Search() {
             )}
           >
             Institute Marked
+          </button>
+          <button
+            onClick={() => setAttendanceSource("STUDENT")}
+            className={cn(
+              "flex-1 py-1.5 px-3 rounded-xl text-sm font-medium transition-colors duration-200 relative z-10",
+              attendanceSource === "STUDENT" ? "text-foreground" : "text-muted-foreground"
+            )}
+          >
+            Student Marked
           </button>
         </div>
 
@@ -536,127 +594,63 @@ export default function Search() {
           </div>
         ) : (
           <>
-            {overallAttendance && (
-              <div className="bg-card rounded-lg p-3 md:p-4 border border-border space-y-3">
-                <div className="flex items-center gap-2 md:gap-3">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setViewingPhoto(true);
-                      trackAppEvent("profile_photo_view", {
-                        studentId: selectedStudent.id,
-                        studentName: selectedStudent.name,
-                        source: "search",
-                      }).catch(console.error);
+            <div className="px-0.5">
+              <div className="flex items-center gap-2 md:gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewingPhoto(true);
+                    trackAppEvent("profile_photo_view", {
+                      studentId: selectedStudent.id,
+                      studentName: selectedStudent.name,
+                      source: "search",
+                    }).catch(console.error);
+                  }}
+                  aria-label={`View ${selectedStudent.name}'s photo`}
+                  className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-primary/10 ring-2 ring-white/10 transition active:scale-95 md:h-14 md:w-14 touch-manipulation"
+                >
+                  <img
+                    src={photoThumb(selectedStudent.pictureUrl) || "/user-icons/user2.png"}
+                    alt={selectedStudent.name}
+                    className="h-full w-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = "/user-icons/user2.png";
                     }}
-                    aria-label={`View ${selectedStudent.name}'s photo`}
-                    className="h-12 w-12 shrink-0 overflow-hidden rounded-full bg-primary/10 ring-2 ring-white/10 transition active:scale-95 md:h-14 md:w-14 touch-manipulation"
-                  >
-                    <img
-                      src={photoThumb(selectedStudent.pictureUrl) || "/user-icons/user2.png"}
-                      alt={selectedStudent.name}
-                      className="h-full w-full object-cover"
-                      onError={(e) => {
-                        e.currentTarget.src = "/user-icons/user2.png";
-                      }}
-                    />
-                  </button>
-                  <PhotoViewer
-                    open={viewingPhoto}
-                    onOpenChange={setViewingPhoto}
-                    src={selectedStudent.pictureUrl}
-                    name={selectedStudent.name}
-                    subtitle={selectedStudent.rollNumber}
                   />
-                  <div className="flex-1 min-w-0">
-                    <h1 className="text-base md:text-lg font-bold truncate">{selectedStudent.name}</h1>
-                    <p className="text-xs text-muted-foreground">{selectedStudent.rollNumber}</p>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <div className="text-center">
-                    <p className="text-[10px] md:text-xs text-muted-foreground mb-0.5">Overall Attendance</p>
-                    <p
-                      className={cn(
-                        "text-3xl md:text-4xl font-bold",
-                        overallAttendance.percentage >= 75
-                          ? "text-success"
-                          : overallAttendance.percentage >= 60
-                          ? "text-warning"
-                          : "text-destructive"
-                      )}
-                    >
-                      {overallAttendance.percentage.toFixed(1)}%
-                    </p>
-                  </div>
-
-                  <div>
-                    <div className="relative h-2 md:h-2.5 bg-muted rounded-full overflow-hidden">
-                      <div
-                        className={cn(
-                          "h-full rounded-full transition-all",
-                          overallAttendance.percentage >= 75
-                            ? "bg-success"
-                            : overallAttendance.percentage >= 60
-                            ? "bg-warning"
-                            : "bg-destructive"
-                        )}
-                        style={{ width: `${Math.min(overallAttendance.percentage, 100)}%` }}
-                      />
-                      <div
-                        className="absolute top-0 w-0.5 h-full bg-foreground/30"
-                        style={{ left: "75%" }}
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 md:gap-3 pt-1">
-                    <div className="text-center">
-                      <p className="text-[10px] md:text-xs text-muted-foreground mb-0.5">Present</p>
-                      <p className="text-lg md:text-xl font-bold text-success">{overallAttendance.present}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-[10px] md:text-xs text-muted-foreground mb-0.5">Absent</p>
-                      <p className="text-lg md:text-xl font-bold text-destructive">{overallAttendance.absent}</p>
-                    </div>
-                    <div className="text-center">
-                      <p className="text-[10px] md:text-xs text-muted-foreground mb-0.5">Total</p>
-                      <p className="text-lg md:text-xl font-bold text-foreground">{overallAttendance.total}</p>
-                    </div>
-                  </div>
+                </button>
+                <PhotoViewer
+                  open={viewingPhoto}
+                  onOpenChange={setViewingPhoto}
+                  src={selectedStudent.pictureUrl}
+                  name={selectedStudent.name}
+                  subtitle={selectedStudent.rollNumber}
+                />
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-base md:text-lg font-bold truncate">{selectedStudent.name}</h1>
+                  <p className="text-xs text-muted-foreground">{selectedStudent.rollNumber}</p>
                 </div>
               </div>
+            </div>
+
+            {!selectedSemester && currentSemesterData && currentSemesterData.subjects.length > 0 && (
+              <AttendanceComparison
+                rows={currentSemesterData.subjects.map((subject) => ({
+                  id: subject.subjectId,
+                  code: subject.subjectCode ?? subject.subjectName,
+                  name: subject.subjectCode ? subject.subjectName : "",
+                  color: subject.color,
+                  present: subject.present,
+                  total: subject.total,
+                  min: null,
+                }))}
+                label={`${currentSemesterData.semester.type} ${currentSemesterData.semester.year}`}
+                source={attendanceSource === "INSTITUTE" ? "Institute marked" : "Student marked"}
+                who="Student"
+              />
             )}
 
-            {!selectedSemester && currentSemesterData && (
-              <div>
-                <h3 className="font-semibold text-sm mb-2">
-                  Current Semester ({currentSemesterData.semester.type} {currentSemesterData.semester.year})
-                </h3>
-                <div className="space-y-2">
-                  {currentSemesterData.subjects.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-4">
-                      No attendance data for current semester
-                    </p>
-                  ) : (
-                    currentSemesterData.subjects.map((subject) => (
-                      <SubjectCard
-                        key={subject.subjectId}
-                        name={subject.subjectName}
-                        code={subject.subjectCode}
-                        color={subject.color}
-                        present={subject.present}
-                        absent={subject.absent}
-                        total={subject.total}
-                        minRequired={70}
-                        hideBunkableInfo={true}
-                        suppressLowAttendanceStyling={true}
-                      />
-                    ))
-                  )}
-                </div>
-              </div>
+            {!selectedSemester && currentSemesterData && currentSemesterData.subjects.length === 0 && (
+              <p className="text-sm text-muted-foreground text-center py-4">No attendance data for current semester</p>
             )}
 
             {selectedSemester && (
@@ -814,14 +808,11 @@ export default function Search() {
                 key={item.id}
                 className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 border-b border-border/40 last:border-0 transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-primary/10 shrink-0 overflow-hidden">
-                  <img
-                    src={photoThumb(item.viewedStudentPictureUrl) || "/user-icons/user2.png"}
-                    alt={item.viewedStudentName}
-                    className="w-9 h-9 rounded-full object-cover"
-                    onError={(e) => { e.currentTarget.src = "/user-icons/user2.png"; }}
-                  />
-                </div>
+                <StudentAvatar
+                  person={{ id: item.viewedStudentId, name: item.viewedStudentName, rollNumber: item.viewedStudentRollNumber, pictureUrl: item.viewedStudentPictureUrl }}
+                  onOpen={openPhoto}
+                  fallback={<NoPhoto className="h-9 w-9" />}
+                />
 
                 <button
                   onMouseDown={(e) => e.preventDefault()}
@@ -885,16 +876,11 @@ export default function Search() {
                 key={`all-${item.id}`}
                 className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40 border-b border-border/40 last:border-0 transition-colors"
               >
-                <div className="w-9 h-9 rounded-full bg-primary/10 shrink-0 overflow-hidden">
-                  <img
-                    src={photoThumb(item.viewedStudentPictureUrl) || "/user-icons/user2.png"}
-                    alt={item.viewedStudentName}
-                    className="w-9 h-9 rounded-full object-cover"
-                    onError={(e) => {
-                      e.currentTarget.src = "/user-icons/user2.png";
-                    }}
-                  />
-                </div>
+                <StudentAvatar
+                  person={{ id: item.viewedStudentId, name: item.viewedStudentName, rollNumber: item.viewedStudentRollNumber, pictureUrl: item.viewedStudentPictureUrl }}
+                  onOpen={openPhoto}
+                  fallback={<NoPhoto className="h-9 w-9" />}
+                />
 
                 <button
                   onClick={() => {
@@ -933,6 +919,8 @@ export default function Search() {
       {/* Empty state */}
       {query.length === 0 && !historyVisible && !showAllHistory && (
         <div className="space-y-4">
+          {!me?.isDemo && <SearchPlacementCards />}
+          <CourseReviewsEntry />
           <div className="text-center py-10 text-muted-foreground">
             <SearchIcon className="w-10 h-10 mx-auto mb-3 opacity-50" />
             <p className="text-sm">Search for any student</p>
@@ -943,9 +931,9 @@ export default function Search() {
           {assistantAllowed && <AssistantPromo
             title="Or just ask the assistant"
             examples={[
+              "How is placement going this year?",
               "Compare my attendance with a friend",
               "Alumni at Google I can reach on LinkedIn",
-              "Convener of the Cultural Committee and their number",
               "When do end-sem exams start?",
             ]}
             onOpen={(q, origin) => revealFrom(origin, () => navigate(q ? `/assistant?q=${encodeURIComponent(q)}` : "/assistant"))}
@@ -971,8 +959,12 @@ export default function Search() {
       {!isSearching && students.length > 0 && (
         <div className="space-y-2">
           {students.map((student) => (
-            <button
-              key={student.id}
+            <div key={student.id} className="relative flex items-center rounded-xl border border-border bg-card transition-transform has-[>button:last-child:active]:scale-98">
+              <span className="flex pl-4">
+                <StudentAvatar person={student} onOpen={openPhoto} className="h-10 w-10" fallback={<NoPhoto className="h-10 w-10" />} />
+              </span>
+              <button
+              type="button"
               onClick={() => {
                 setSelectedStudent(student);
                 saveToHistory(student);
@@ -982,21 +974,12 @@ export default function Search() {
                   return newParams;
                 });
               }}
-              className="bg-card rounded-xl p-4 border border-border flex items-center gap-3 text-left w-full active:scale-98 transition-transform"
+              className="flex min-w-0 flex-1 items-center gap-3 py-4 pl-3 pr-4 text-left before:absolute before:inset-0"
             >
-              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center shrink-0 overflow-hidden">
-                <img
-                  src={photoThumb(student.pictureUrl) || "/user-icons/user2.png"}
-                  alt={student.name}
-                  className="w-10 h-10 rounded-full object-cover"
-                  onError={(e) => {
-                    e.currentTarget.src = "/user-icons/user2.png";
-                  }}
-                />
-              </div>
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-sm truncate">{student.name}</p>
                 <p className="text-xs text-muted-foreground">{student.rollNumber}</p>
+                {student.placement && <PlacementBadge placement={student.placement} />}
               </div>
               {student.markedLectures && student.attendancePercentage != null ? (
                 <div className="shrink-0 text-right">
@@ -1013,16 +996,24 @@ export default function Search() {
                     {Math.round(student.attendancePercentage)}%
                   </p>
                   <p className="text-[10px] text-muted-foreground mt-1 whitespace-nowrap">
-                    {student.markedLectures} marked
+                    {student.attendanceSource === "INSTITUTE"
+                      ? `Institute · ${student.markedLectures}`
+                      : `${student.markedLectures} marked`}
                   </p>
                 </div>
               ) : (
                 <span className="shrink-0 text-[10px] text-muted-foreground/70 border border-border/60 rounded-full px-2 py-0.5 whitespace-nowrap">
-                  Not tracking
+                  No data
                 </span>
               )}
             </button>
+            </div>
           ))}
+          {hasMore && (
+            <div ref={loadMoreRef} className="flex items-center justify-center py-4 text-muted-foreground" aria-live="polite">
+              <Loader2 className="h-5 w-5 animate-spin" aria-label="Loading more students" />
+            </div>
+          )}
         </div>
       )}
 
@@ -1033,13 +1024,19 @@ export default function Search() {
           examples={[
             `Show ${query.trim()}'s attendance this semester`,
             `Compare my attendance with ${query.trim()}`,
+            `Where did ${query.trim()} get placed?`,
             `Alumni named ${query.trim()} — where do they work?`,
           ]}
           onOpen={(q, origin) => revealFrom(origin, () => navigate(q ? `/assistant?q=${encodeURIComponent(q)}` : "/assistant"))}
         />
       )}
+      {viewer}
     </div>
   );
+}
+
+function NoPhoto({ className }: { className?: string }) {
+  return <img src="/user-icons/user2.png" alt="" className={cn("shrink-0 rounded-full object-cover", className)} />;
 }
 
 /**
@@ -1082,5 +1079,33 @@ function AssistantPromo({
         ))}
       </div>
     </div>
+  );
+}
+
+/** A small "placed" chip in a search result: the company's logo (when bundled), its name and the package. */
+function PlacementBadge({ placement }: { placement: NonNullable<Student["placement"]> }) {
+  const logo = companyLogo(placement.companyId);
+  const lpa = placement.ctcLpa != null ? `${Math.round(placement.ctcLpa * 10) / 10} LPA` : null;
+  return (
+    <span className="mt-1.5 flex w-fit max-w-full items-center gap-1 rounded-full border border-emerald-400/20 bg-emerald-400/[0.08] py-[2px] pl-[3px] pr-2 text-[10.5px] font-medium text-emerald-200">
+      {logo ? (
+        <span
+          className={cn(
+            "flex h-3.5 w-3.5 shrink-0 items-center justify-center overflow-hidden rounded-full",
+            logo.style === "full" ? "bg-black" : logo.style === "light" ? "bg-white p-[1.5px]" : "bg-[hsl(0_0%_15%)] p-[1.5px]",
+          )}
+        >
+          <img src={logo.src} alt="" className={cn("h-full w-full", logo.style === "full" ? "object-cover" : "object-contain")} />
+        </span>
+      ) : (
+        <span className="ml-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-300" />
+      )}
+      <span className="truncate">
+        {placement.company}
+        {placement.kind === "PPO" ? " · PPO" : ""}
+        {lpa ? ` · ${lpa}` : ""}
+        {placement.offers > 1 ? ` · ${placement.offers} offers` : ""}
+      </span>
+    </span>
   );
 }

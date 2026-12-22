@@ -7,7 +7,7 @@ export function SettingsGroup({ title, children }: { title: string; children: Re
   return (
     <section>
       <h2 className="mb-1.5 px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/40">{title}</h2>
-      <div className="divide-y divide-white/[0.06] overflow-hidden rounded-2xl border border-white/[0.08] bg-white/[0.035]">
+      <div className="glass divide-y divide-white/[0.06] overflow-hidden rounded-2xl border">
         {children}
       </div>
     </section>

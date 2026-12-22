@@ -183,7 +183,161 @@ html.sunrise-active .gemini-border::before {
     0 1px 0 hsl(0 0% 100% / 0.1) inset;
 }
 
-/* Compact nav for very small phones (≤ 360px) */
+/* Glass tabs (GlassTrack): the bottom bar and the tabs at the top of a page. One even hairline all round, like the iPhone's; the bending of
+   what is behind comes from Lens, which adds .is-lens where the browser can do it. Moving parts are driven by script. */
+.tab-bar {
+  position: relative;
+  display: flex;
+  width: min(100vw - 24px, 372px);
+  padding: 4px;
+  border-radius: 999px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* In a page the tabs take its full width, and a finger going up or down still scrolls it */
+.tab-bar.is-segments {
+  width: 100%;
+  flex-shrink: 0;
+  touch-action: pan-y;
+}
+.nav-glass {
+  background: linear-gradient(to bottom, hsl(0 0% 13% / 0.88), hsl(0 0% 9% / 0.88));
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  box-shadow:
+    0 10px 30px hsl(0 0% 0% / 0.45),
+    0 2px 6px hsl(0 0% 0% / 0.3),
+    inset 0 0 0 1px hsl(0 0% 100% / 0.16),
+    inset 0 0 0 2px hsl(0 0% 100% / 0.04),
+    inset 0 0 14px hsl(0 0% 100% / 0.06);
+}
+/* Nothing passes behind the top tabs, so they skip the costly blur */
+.is-segments > .nav-glass {
+  background: hsl(0 0% 6%);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.1);
+}
+.nav-glass.is-lens {
+  background: linear-gradient(to bottom, hsl(0 0% 10% / 0.5), hsl(0 0% 6% / 0.56));
+  backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
+  -webkit-backdrop-filter: var(--lens) saturate(185%) brightness(0.9);
+}
+html.sunrise-active .nav-glass.is-lens {
+  background: hsl(0 0% 9% / 0.88);
+  backdrop-filter: none;
+}
+.tab-pill,
+.tab-drop {
+  position: absolute;
+  left: 0;
+  border-radius: 999px;
+  pointer-events: none;
+}
+.tab-pill {
+  width: var(--tab);
+  /* A bead of clear glass with a hint of the tab's colour, the same thin edge all round */
+  background: hsl(234 24% 86% / 0.045);
+  box-shadow:
+    inset 0 0 0 1px hsl(234 36% 96% / 0.24),
+    inset 0 0 10px hsl(234 36% 92% / 0.05),
+    0 2px 8px hsl(0 0% 0% / 0.3),
+    0 1px 2px hsl(0 0% 0% / 0.25);
+}
+.tab-bar[data-none] .tab-pill {
+  visibility: hidden;
+}
+.tab-drop {
+  opacity: 0;
+  background: radial-gradient(110% 110% at 50% 0%, hsl(0 0% 100% / 0.16), hsl(0 0% 100% / 0.05) 55%, hsl(0 0% 100% / 0.1));
+  box-shadow:
+    0 8px 24px hsl(0 0% 0% / 0.45),
+    0 2px 6px hsl(0 0% 0% / 0.3),
+    inset 0 0 0 1px hsl(0 0% 100% / 0.34),
+    inset 0 1px 0 hsl(0 0% 100% / 0.4),
+    inset 0 -2px 6px hsl(0 0% 0% / 0.18),
+    inset 0 0 12px hsl(0 0% 100% / 0.14);
+}
+.tab-drop.is-lens {
+  backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
+  -webkit-backdrop-filter: var(--lens) saturate(170%) brightness(1.1);
+}
+
+.tab-item {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  min-width: 0;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border-radius: 999px;
+  color: hsl(0 0% 100% / 0.94);
+  transition: color 0.16s;
+}
+.tab-item[data-lit] {
+  color: hsl(234 100% 78%);
+}
+/* The selected tab's icon is solid, as on the iPhone; search and the bars are only lines */
+.tab-item[data-lit] :is(.lucide-layout-dashboard, .lucide-calendar-days) rect,
+.tab-item[data-lit] .lucide-user * {
+  fill: currentColor;
+}
+.tab-item[data-lit] .lucide-calendar-days rect ~ path {
+  stroke: hsl(0 0% 12%);
+}
+/* The top tabs are plain black and white; only the bottom bar has the tint */
+/* Their pill is the drop itself, and the gloss comes up as it lifts */
+.is-segments > .tab-drop {
+  opacity: 1;
+  background: hsl(0 0% 100% / 0.07);
+  box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.1);
+}
+.tab-gloss {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  border-radius: inherit;
+  box-shadow:
+    0 6px 20px hsl(0 0% 0% / 0.35),
+    inset 0 0 0 1px hsl(0 0% 100% / 0.18),
+    inset 0 0 10px hsl(0 0% 100% / 0.1);
+}
+.is-segments > .tab-item {
+  color: hsl(0 0% 100% / 0.6);
+}
+.is-segments > .tab-item[data-lit] {
+  color: hsl(0 0% 100%);
+}
+/* Rows dim as they slide under the bar, so its labels stay readable */
+.tab-bar-fade {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 30;
+  height: calc(104px + env(safe-area-inset-bottom, 0px));
+  background: linear-gradient(to top, hsl(var(--background) / 0.88) 20%, transparent);
+  pointer-events: none;
+}
+html.sunrise-active .tab-bar-fade {
+  display: none;
+}
+.tab-item:focus-visible {
+  outline: 2px solid hsl(var(--ring));
+  outline-offset: -3px;
+}
+/* Without a real lens the lit tab grows by itself, so the drop still seems to magnify */
+.tab-item > * {
+  transition: transform 0.2s cubic-bezier(0.32, 0.72, 0, 1);
+}
+.tab-bar[data-held]:not(:has(.tab-drop.is-lens)) .tab-item[data-lit] > * {
+  transform: scale(1.16);
+}
+
+/* Compact glass bars on very small phones (≤ 360px) */
 @media (max-width: 360px) {
   .liquid-nav {
     gap: 0.25rem;
@@ -268,6 +422,99 @@ html.sunrise-active .gemini-border::before {
   body {
     @apply bg-background text-foreground font-sans antialiased;
     font-family: "Outfit", sans-serif;
+  }
+}
+
+@layer components {
+  /* Glass surfaces, the bottom bar's look for Profile and the home page's buttons: a clear neutral fill, one even hairline all round
+     and a faint glow inside it. Nothing moves behind these, so they skip the costly blur; only .glass-float,
+     which opens over the page, has it. An element with its own border uses that as the hairline. */
+  .glass,
+  .glass-btn,
+  .glass-input,
+  .glass-float {
+    --ring: 1px;
+  }
+  /* Repeated on purpose: these are opted into per element, so they must win over a shared component's own
+     bg-*, hover:bg-* and shadow-* utilities. */
+  .glass.glass.glass,
+  .glass-btn.glass-btn.glass-btn,
+  .glass-input.glass-input.glass-input,
+  .glass-float.glass-float.glass-float {
+    border-color: var(--edge);
+    background-color: var(--fill);
+    box-shadow:
+      inset 0 0 0 var(--ring) var(--edge),
+      inset 0 0 var(--glow-size) var(--glow),
+      var(--drop);
+  }
+  .glass {
+    --fill: hsl(0 0% 100% / 0.045);
+    --edge: hsl(0 0% 100% / 0.13);
+    --glow: hsl(0 0% 100% / 0.05);
+    --glow-size: 18px;
+    --drop: 0 6px 18px hsl(0 0% 0% / 0.35);
+  }
+  /* Log out */
+  .glass.is-alert {
+    --fill: hsl(0 60% 62% / 0.06);
+    --edge: hsl(0 80% 66% / 0.32);
+    --glow: hsl(0 80% 62% / 0.08);
+  }
+  .glass-press:active {
+    --fill: hsl(0 0% 100% / 0.09);
+  }
+
+  .glass-btn {
+    --fill: hsl(0 0% 100% / 0.075);
+    --edge: hsl(0 0% 100% / 0.17);
+    --glow: hsl(0 0% 100% / 0.08);
+    --glow-size: 10px;
+    --drop: 0 2px 8px hsl(0 0% 0% / 0.3), 0 1px 2px hsl(0 0% 0% / 0.25);
+  }
+  .glass-btn:active {
+    --fill: hsl(0 0% 100% / 0.16);
+  }
+  /* The main button of a screen */
+  .glass-btn.is-strong {
+    --fill: hsl(0 0% 100% / 0.17);
+    --edge: hsl(0 0% 100% / 0.38);
+    --glow: hsl(0 0% 100% / 0.16);
+    --glow-size: 16px;
+  }
+  .glass-btn.is-primary {
+    --fill: hsl(234 80% 60% / 0.72);
+    --edge: hsl(234 100% 86% / 0.5);
+    --glow: hsl(234 100% 88% / 0.28);
+    --glow-size: 14px;
+  }
+  .glass-btn:is(.is-strong, .is-primary):active {
+    filter: brightness(1.15);
+  }
+
+  .glass-input {
+    --fill: hsl(0 0% 100% / 0.035);
+    --edge: hsl(0 0% 100% / 0.13);
+    --glow: hsl(0 0% 100% / 0.045);
+    --glow-size: 12px;
+    --drop: 0 0 #0000;
+  }
+  .glass-input:focus {
+    --edge: hsl(0 0% 100% / 0.32);
+  }
+
+  .glass-float {
+    --fill: hsl(0 0% 8% / 0.84);
+    --edge: hsl(0 0% 100% / 0.16);
+    --glow: hsl(0 0% 100% / 0.05);
+    --glow-size: 24px;
+    --drop: 0 18px 50px hsl(0 0% 0% / 0.6);
+    backdrop-filter: blur(24px) saturate(170%);
+    -webkit-backdrop-filter: blur(24px) saturate(170%);
+  }
+
+  .border:is(.glass, .glass-btn, .glass-input, .glass-float) {
+    --ring: 0px;
   }
 }
 

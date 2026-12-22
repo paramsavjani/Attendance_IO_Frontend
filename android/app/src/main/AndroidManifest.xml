@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
     <application
         android:allowBackup="true"
         android:icon="@mipmap/ic_launcher"
@@ -67,6 +67,14 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- Receives pushes in place of the push plugin's own service, to set the number on the app icon -->
+        <service android:name="com.capacitorjs.plugins.pushnotifications.MessagingService" tools:node="remove" />
+        <service android:name=".BadgeMessagingService" android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
 
         <!-- Home-screen widgets: all draw the snapshot the app stores (see BaseWidget) -->
         <receiver
@@ -145,6 +153,25 @@
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths" />
         </provider>
     </application>
+
+    <!-- Since Android 11 other apps are invisible unless listed: the home screens, and how they take the icon's number (IconBadge) -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.BADGE_COUNT_UPDATE" />
+        </intent>
+        <intent>
+            <action android:name="me.leolin.shortcutbadger.BADGE_COUNT_UPDATE" />
+        </intent>
+        <provider android:authorities="com.sec.badge" />
+        <provider android:authorities="com.android.badge" />
+        <provider android:authorities="com.huawei.android.launcher.settings" />
+        <provider android:authorities="com.sonymobile.home.resourceprovider" />
+        <provider android:authorities="com.teslacoilsw.notifier" />
+    </queries>
 
     <!-- Permissions -->
 

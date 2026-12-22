@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core';
 import { API_CONFIG, authenticatedFetch } from './api';
+import { debug } from './log';
 
 /**
  * Check notification permission status without requesting
@@ -27,22 +28,22 @@ export async function checkNotificationPermission(): Promise<'granted' | 'denied
  */
 export async function requestNotificationPermission(): Promise<string | null> {
   if (!Capacitor.isNativePlatform()) {
-    console.log('[FCM] Push notifications only work on native platforms');
+    debug('[FCM] Push notifications only work on native platforms');
     return null;
   }
 
   try {
-    console.log('[FCM] Starting notification permission request...');
+    debug('[FCM] Starting notification permission request...');
     // Dynamically import to avoid bundling issues
     const { PushNotifications } = await import('@capacitor/push-notifications');
     
     // Request permission
     let permStatus = await PushNotifications.checkPermissions();
-    console.log('[FCM] Current permission status:', permStatus);
+    debug('[FCM] Current permission status:', permStatus);
     
     if (permStatus.receive === 'prompt') {
       permStatus = await PushNotifications.requestPermissions();
-      console.log('[FCM] Permission request result:', permStatus);
+      debug('[FCM] Permission request result:', permStatus);
     }
 
     if (permStatus.receive !== 'granted') {
@@ -50,7 +51,7 @@ export async function requestNotificationPermission(): Promise<string | null> {
       return null;
     }
 
-    console.log('[FCM] Permission granted, setting up listeners BEFORE register()...');
+    debug('[FCM] Permission granted, setting up listeners BEFORE register()...');
 
     // IMPORTANT: Set up listeners BEFORE calling register()
     // The registration event can fire immediately, so listeners must be ready
@@ -63,7 +64,7 @@ export async function requestNotificationPermission(): Promise<string | null> {
         if (resolved) return;
         resolved = true;
         clearTimeout(timeoutId);
-        console.log('[FCM] ✅ Push registration success, token:', token.value?.substring(0, 20) + '...');
+        debug('[FCM] ✅ Push registration success, token:', token.value?.substring(0, 20) + '...');
         resolve(token.value);
       });
 
@@ -88,10 +89,10 @@ export async function requestNotificationPermission(): Promise<string | null> {
       }, 15000);
 
       // NOW call register() after listeners are set up
-      console.log('[FCM] Calling PushNotifications.register()...');
+      debug('[FCM] Calling PushNotifications.register()...');
       PushNotifications.register()
         .then(() => {
-          console.log('[FCM] Register() call completed, waiting for token...');
+          debug('[FCM] Register() call completed, waiting for token...');
         })
         .catch((error) => {
           if (resolved) return;
@@ -114,9 +115,9 @@ export async function requestNotificationPermission(): Promise<string | null> {
  */
 export async function sendFcmTokenToBackend(token: string | null): Promise<boolean> {
   try {
-    console.log('[FCM] 📤 Sending FCM token to backend...');
-    console.log('[FCM] Token:', token ? `${token.substring(0, 20)}...` : 'null');
-    console.log('[FCM] Endpoint:', API_CONFIG.ENDPOINTS.UPDATE_FCM_TOKEN);
+    debug('[FCM] 📤 Sending FCM token to backend...');
+    debug('[FCM] Token:', token ? `${token.substring(0, 20)}...` : 'null');
+    debug('[FCM] Endpoint:', API_CONFIG.ENDPOINTS.UPDATE_FCM_TOKEN);
     
     const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.UPDATE_FCM_TOKEN, {
       method: 'PUT',
@@ -127,11 +128,11 @@ export async function sendFcmTokenToBackend(token: string | null): Promise<boole
       body: JSON.stringify({ fcmToken: token }),
     });
 
-    console.log('[FCM] Response status:', response.status, response.statusText);
+    debug('[FCM] Response status:', response.status, response.statusText);
 
     if (response.ok) {
       const data = await response.json().catch(() => ({}));
-      console.log('[FCM] ✅ FCM token updated successfully:', data);
+      debug('[FCM] ✅ FCM token updated successfully:', data);
       return true;
     } else {
       const errorText = await response.text().catch(() => 'Unknown error');
@@ -155,37 +156,37 @@ export async function sendFcmTokenToBackend(token: string | null): Promise<boole
  */
 export async function initializePushNotifications(): Promise<void> {
   if (!Capacitor.isNativePlatform()) {
-    console.log('[FCM] Not on native platform, skipping initialization');
+    debug('[FCM] Not on native platform, skipping initialization');
     return;
   }
 
   try {
-    console.log('[FCM] 🚀 Initializing push notifications...');
+    debug('[FCM] 🚀 Initializing push notifications...');
     // Dynamically import to avoid bundling issues
     const { PushNotifications } = await import('@capacitor/push-notifications');
     
     // Request permission and get token
-    console.log('[FCM] Requesting notification permission...');
+    debug('[FCM] Requesting notification permission...');
     const token = await requestNotificationPermission();
     
     if (token) {
-      console.log('[FCM] ✅ Got FCM token, sending to backend...');
+      debug('[FCM] ✅ Got FCM token, sending to backend...');
       // Send token to backend
       const success = await sendFcmTokenToBackend(token);
       if (success) {
-        console.log('[FCM] ✅✅✅ FCM token successfully sent and saved!');
+        debug('[FCM] ✅✅✅ FCM token successfully sent and saved!');
       } else {
         console.error('[FCM] ❌ Failed to send FCM token to backend');
       }
 
       // Set up notification listeners
       PushNotifications.addListener('pushNotificationReceived', (notification) => {
-        console.log('[FCM] 📬 Push notification received:', notification);
+        debug('[FCM] 📬 Push notification received:', notification);
         // You can show a toast or update UI here
       });
 
       PushNotifications.addListener('pushNotificationActionPerformed', (notification) => {
-        console.log('[FCM] 👆 Push notification action performed:', notification);
+        debug('[FCM] 👆 Push notification action performed:', notification);
         // Handle notification tap action
       });
     } else {

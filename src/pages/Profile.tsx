@@ -67,6 +67,7 @@ export default function Profile() {
   const [dailyReminderHours, setDailyReminderHours] = useState<number[]>([]);
   const [afterLectureReminderEnabled, setAfterLectureReminderEnabled] = useState(true);
   const [pollNotificationsEnabled, setPollNotificationsEnabled] = useState(true);
+  const [placementNotificationsEnabled, setPlacementNotificationsEnabled] = useState(true);
   const [classCheckOnPhone, setClassCheckOnPhone] = useState(false);
   const [classCheckEnabled, setClassCheckEnabled] = useState<boolean | null>(null);
   const [appVersion, setAppVersion] = useState<string | null>(null);
@@ -372,12 +373,22 @@ export default function Profile() {
     setDailyReminderHours(student?.dailyReminderHours ?? []);
     setAfterLectureReminderEnabled(student?.afterLectureReminderEnabled !== false);
     setPollNotificationsEnabled(student?.pollNotificationsEnabled !== false);
+    setPlacementNotificationsEnabled(student?.placementNotificationsEnabled !== false);
     setShowNotificationPreferences(true);
     // On builds that ask after class on the phone, that is where this setting lives
     void getClassCheck().then((onPhone) => {
       if (onPhone !== null && hasAdoptedClassCheck(student?.id)) setAfterLectureReminderEnabled(onPhone);
     });
   };
+
+  // "/profile?notifications=1" (the placement notifications popup) lands straight in these settings.
+  // Cleared through window.history: a router change would remount the page and close them again.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("notifications")) return;
+    window.history.replaceState(window.history.state, "", window.location.pathname);
+    openNotificationPreferences();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when the page opens
+  }, []);
 
   const rateApp = async () => {
     try {
@@ -397,7 +408,8 @@ export default function Profile() {
       ? classCheckEnabled
       : student?.afterLectureReminderEnabled !== false;
   const notificationsOn =
-    (student?.dailyReminderHours?.length ?? 0) + (afterLectureOn ? 1 : 0) + (student?.pollNotificationsEnabled !== false ? 1 : 0);
+    (student?.dailyReminderHours?.length ?? 0) + (afterLectureOn ? 1 : 0) + (student?.pollNotificationsEnabled !== false ? 1 : 0) +
+    (student?.placementNotificationsEnabled !== false ? 1 : 0);
   const noSubjects = enrolledSubjects.length === 0;
 
   return (
@@ -462,7 +474,7 @@ export default function Profile() {
             icon={Bell}
             tint="bg-amber-500/15 text-amber-400"
             label="Notifications"
-            detail="Reminders, after class and polls"
+            detail="Reminders, polls and placements"
             value={`${notificationsOn} on`}
             onClick={openNotificationPreferences}
           />
@@ -529,7 +541,7 @@ export default function Profile() {
         <button
           type="button"
           onClick={handleLogout}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border border-red-500/30 bg-red-500/[0.07] text-[14px] font-semibold text-red-400 transition-colors active:bg-red-500/15 touch-manipulation"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl border glass is-alert text-[14px] font-semibold text-red-400 active:brightness-125 touch-manipulation"
         >
           <LogOut className="h-4 w-4" />
           Log out
@@ -554,7 +566,7 @@ export default function Profile() {
 
       {/* Sleep Duration Modal */}
       <Dialog open={isEditingSleepDuration} onOpenChange={setIsEditingSleepDuration}>
-        <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[92vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
+        <DialogContent className="glass-float max-w-[95vw] sm:max-w-md max-h-[92vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
           <div className="bg-gradient-to-r from-primary/20 via-primary/10 to-transparent p-3 border-b border-border">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
@@ -596,14 +608,14 @@ export default function Profile() {
               variant="outline"
               onClick={handleCancelEditSleepDuration}
               disabled={isSavingSleepDuration}
-              className="flex-1 h-10 rounded-lg text-sm"
+              className="glass-btn flex-1 h-10 rounded-lg text-sm"
             >
               Cancel
             </Button>
             <Button
               onClick={handleSaveSleepDuration}
               disabled={isSavingSleepDuration}
-              className="flex-1 gap-2 h-10 rounded-lg text-sm"
+              className="glass-btn is-primary flex-1 gap-2 h-10 rounded-lg text-sm"
             >
               {isSavingSleepDuration ? (
                 "Saving..."
@@ -621,7 +633,7 @@ export default function Profile() {
       {/* About: the maker, links, and the people who helped */}
       <Dialog open={showAbout} onOpenChange={setShowAbout}>
         <DialogContent
-          className="max-w-[92vw] sm:max-w-md max-h-[85vh] overflow-y-auto rounded-3xl p-5 [&>button]:hidden"
+          className="glass-float max-w-[92vw] sm:max-w-md max-h-[85vh] overflow-y-auto rounded-3xl p-5 [&>button]:hidden"
           onOpenAutoFocus={(e) => e.preventDefault()} // don't land focus on the close button
         >
           <DialogHeader>
@@ -646,7 +658,7 @@ export default function Profile() {
 
       {/* Subject Editor Dialog */}
       <Dialog open={showSubjectEditor} onOpenChange={setShowSubjectEditor}>
-        <DialogContent className="max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] h-[90vh] sm:h-auto overflow-hidden p-3 sm:p-4 flex flex-col top-[50%] translate-y-[-50%]">
+        <DialogContent className="glass-float max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] h-[90vh] sm:h-auto overflow-hidden p-3 sm:p-4 flex flex-col top-[50%] translate-y-[-50%]">
           <DialogHeader className="sr-only">
             <DialogTitle>Edit Subjects</DialogTitle>
           </DialogHeader>
@@ -662,7 +674,7 @@ export default function Profile() {
 
       {/* Classroom Location Modal */}
       <Dialog open={showClassroomLocationModal} onOpenChange={setShowClassroomLocationModal}>
-        <DialogContent className="max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
+        <DialogContent className="glass-float max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
           {/* Header with gradient */}
           <div className="bg-gradient-to-r from-primary/20 via-primary/10 to-transparent p-4 border-b border-border">
             <DialogHeader>
@@ -705,7 +717,7 @@ export default function Profile() {
                         </span>
                         <button
                           onClick={() => handleEditClassroomLocation(subject.id, currentValue)}
-                          className="h-8 px-2.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                          className="glass-btn h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground transition-colors flex items-center gap-1"
                         >
                           <Edit className="w-3 h-3" />
                         </button>
@@ -722,7 +734,7 @@ export default function Profile() {
                           onChange={(e) => setEditingClassroomLocation(prev => ({ ...prev, [subject.id]: e.target.value }))}
                           placeholder={subject.lecturePlace || "Enter classroom location"}
                           disabled={isSaving}
-                          className="w-full"
+                          className="glass-input w-full"
                           maxLength={50}
                         />
                         {subject.lecturePlace && (
@@ -739,7 +751,7 @@ export default function Profile() {
                           size="sm"
                           onClick={() => handleCancelEditClassroomLocation(subject.id)}
                           disabled={isSaving}
-                          className="flex-1 h-9 rounded-lg"
+                          className="glass-btn flex-1 h-9 rounded-lg"
                         >
                           Cancel
                         </Button>
@@ -747,7 +759,7 @@ export default function Profile() {
                           size="sm"
                           onClick={() => handleSaveClassroomLocation(subject.id)}
                           disabled={isSaving}
-                          className="flex-1 h-9 rounded-lg gap-1.5"
+                          className="glass-btn is-primary flex-1 h-9 rounded-lg gap-1.5"
                         >
                           {isSaving ? (
                             "Saving..."
@@ -770,7 +782,7 @@ export default function Profile() {
             <Button
               variant="outline"
               onClick={() => setShowClassroomLocationModal(false)}
-              className="w-full h-10 rounded-xl"
+              className="glass-btn w-full h-10 rounded-xl"
             >
               Done
             </Button>
@@ -780,7 +792,7 @@ export default function Profile() {
 
       {/* Minimum Criteria Modal - Premium Design */}
       <Dialog open={showCriteriaModal} onOpenChange={setShowCriteriaModal}>
-        <DialogContent className="max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
+        <DialogContent className="glass-float max-w-[90vw] sm:max-w-md max-h-[90vh] sm:max-h-[85vh] overflow-hidden p-0 flex flex-col">
           {/* Header with gradient */}
           <div className="bg-gradient-to-r from-primary/20 via-primary/10 to-transparent p-4 border-b border-border">
             <DialogHeader>
@@ -824,7 +836,7 @@ export default function Profile() {
                         </span>
                         <button
                           onClick={() => handleEditCriteria(subject.id, currentValue)}
-                          className="h-8 px-2.5 rounded-lg bg-muted/50 hover:bg-muted text-xs font-medium text-muted-foreground hover:text-foreground transition-colors flex items-center gap-1"
+                          className="glass-btn h-8 px-2.5 rounded-lg text-xs font-medium text-muted-foreground transition-colors flex items-center gap-1"
                         >
                           <Edit className="w-3 h-3" />
                         </button>
@@ -869,7 +881,7 @@ export default function Profile() {
                           size="sm"
                           onClick={() => handleCancelEdit(subject.id)}
                           disabled={isSaving}
-                          className="flex-1 h-9 rounded-lg"
+                          className="glass-btn flex-1 h-9 rounded-lg"
                         >
                           Cancel
                         </Button>
@@ -877,7 +889,7 @@ export default function Profile() {
                           size="sm"
                           onClick={() => handleSaveCriteria(subject.id)}
                           disabled={isSaving}
-                          className="flex-1 h-9 rounded-lg gap-1.5"
+                          className="glass-btn is-primary flex-1 h-9 rounded-lg gap-1.5"
                         >
                           {isSaving ? (
                             "Saving..."
@@ -900,7 +912,7 @@ export default function Profile() {
             <Button
               variant="outline"
               onClick={() => setShowCriteriaModal(false)}
-              className="w-full h-10 rounded-xl"
+              className="glass-btn w-full h-10 rounded-xl"
             >
               Done
             </Button>
@@ -910,7 +922,7 @@ export default function Profile() {
 
       {/* Notification preferences modal */}
       <Dialog open={showNotificationPreferences} onOpenChange={setShowNotificationPreferences}>
-        <DialogContent className="max-w-[95vw] sm:max-w-md max-h-[92vh] overflow-hidden p-0 flex flex-col">
+        <DialogContent className="glass-float max-w-[95vw] sm:max-w-md max-h-[92vh] overflow-hidden p-0 flex flex-col">
           <div className="bg-gradient-to-r from-amber-500/20 via-amber-500/10 to-transparent p-3 border-b border-border">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2 text-base">
@@ -984,13 +996,28 @@ export default function Profile() {
                 className="data-[state=unchecked]:bg-zinc-500 data-[state=unchecked]:border-zinc-500"
               />
             </label>
+            <label
+              htmlFor="placement-updates"
+              className="flex items-center justify-between rounded-lg border border-border p-3 cursor-pointer"
+            >
+              <div className="space-y-0.5 pointer-events-none">
+                <span className="text-xs font-semibold block">Placement updates</span>
+                <p className="text-[11px] text-muted-foreground">Notify me about new companies, shortlists and results</p>
+              </div>
+              <Switch
+                id="placement-updates"
+                checked={placementNotificationsEnabled}
+                onCheckedChange={setPlacementNotificationsEnabled}
+                className="data-[state=unchecked]:bg-zinc-500 data-[state=unchecked]:border-zinc-500"
+              />
+            </label>
           </div>
           <div className="p-2.5 pt-2 flex gap-1.5">
             <Button
               variant="outline"
               onClick={() => setShowNotificationPreferences(false)}
               disabled={savingNotificationPrefs}
-              className="flex-1 h-10 rounded-lg text-sm"
+              className="glass-btn flex-1 h-10 rounded-lg text-sm"
             >
               Cancel
             </Button>
@@ -1008,6 +1035,7 @@ export default function Profile() {
                       dailyReminderHours,
                       afterLectureReminderEnabled: onPhone ? false : afterLectureReminderEnabled,
                       pollNotificationsEnabled,
+                      placementNotificationsEnabled,
                     }),
                   });
                   if (!res.ok) {
@@ -1025,7 +1053,7 @@ export default function Profile() {
                 }
               }}
               disabled={savingNotificationPrefs}
-              className="flex-1 gap-2 h-10 rounded-lg text-sm"
+              className="glass-btn is-primary flex-1 gap-2 h-10 rounded-lg text-sm"
             >
               {savingNotificationPrefs ? "Saving..." : <><Save className="w-3.5 h-3.5" /> Save</>}
             </Button>

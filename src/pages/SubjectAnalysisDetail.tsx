@@ -10,7 +10,9 @@ import {
   Calendar,
   X,
 } from "lucide-react";
-import { API_CONFIG } from "@/lib/api";
+import { SubjectCourseReviews } from "@/components/courses/CoursePieces";
+import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
+import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import {
   SubjectDistributionInsights,
@@ -26,6 +28,7 @@ interface SubjectStudent {
   presentClasses: number;
   absentClasses: number;
   attendancePercentage: number;
+  pictureUrl?: string | null;
 }
 
 interface SubjectDetail {
@@ -67,6 +70,7 @@ export default function SubjectAnalysisDetail() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(false);
   const [query, setQuery] = useState("");
+  const { openPhoto, viewer } = useStudentPhoto("subject");
   const [sortField, setSortField] = useState<SortField>("rollNumber");
   const [rangeFilter, setRangeFilter] = useState<AttendanceRange | null>(null);
 
@@ -74,7 +78,7 @@ export default function SubjectAnalysisDetail() {
     if (!subjectCode) return;
     const fetchData = async () => {
       try {
-        const response = await fetch(
+        const response = await authenticatedFetch(
           `${API_CONFIG.ENDPOINTS.SUBJECT_ANALYSIS}/${subjectCode}`
         );
         if (response.ok) {
@@ -269,6 +273,8 @@ export default function SubjectAnalysisDetail() {
         )}
       </div>
 
+      <SubjectCourseReviews subjectCode={data.subjectCode} />
+
       {data.stats && (
         <SubjectDistributionInsights
           stats={data.stats}
@@ -333,6 +339,7 @@ export default function SubjectAnalysisDetail() {
                     "border-b border-border/50"
                 )}
               >
+                <StudentAvatar person={{ id: student.studentId, name: student.studentName, rollNumber: student.rollNumber, pictureUrl: student.pictureUrl }} onOpen={openPhoto} />
                 <div className="flex-1 min-w-0">
                   <p className="text-sm font-medium truncate">
                     {student.studentName}
@@ -371,6 +378,7 @@ export default function SubjectAnalysisDetail() {
           )}
         </div>
       </div>
+      {viewer}
     </div>
   );
 }

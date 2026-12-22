@@ -19,7 +19,11 @@ import AppAnalyticsPage from "./pages/AppAnalyticsPage";
 import Search from "./pages/Search";
 import Analytics from "./pages/Analytics";
 import MyFeedback from "./pages/MyFeedback";
+import Placements from "./pages/Placements";
+import PlacementExperiences from "./pages/PlacementExperiences";
+import ShareExperience from "./pages/ShareExperience";
 import SubjectAnalysisDetail from "./pages/SubjectAnalysisDetail";
+import Courses from "./pages/Courses";
 import SubjectOnboarding from "./pages/SubjectOnboarding";
 import Intro from "./pages/Intro";
 import NotFound from "./pages/NotFound";
@@ -171,9 +175,21 @@ function ShortcutLinks() {
       if (cancelled) h.remove();
       else handle = h;
     });
+    // A tapped push notification can carry a page to open (data.route, e.g. "/placements").
+    // The plugin holds a tap that launched the app until this listener is added.
+    let tapHandle: { remove: () => Promise<void> } | undefined;
+    import("@capacitor/push-notifications").then(async ({ PushNotifications }) => {
+      const h = await PushNotifications.addListener("pushNotificationActionPerformed", ({ notification }) => {
+        const route = (notification.data as { route?: string } | undefined)?.route;
+        if (route && /^\/[a-z0-9/_-]*$/i.test(route)) navigate(route, { state: { from: "notification" } });
+      });
+      if (cancelled) h.remove();
+      else tapHandle = h;
+    });
     return () => {
       cancelled = true;
       handle?.remove();
+      tapHandle?.remove();
     };
   }, [navigate]);
   return null;
@@ -502,6 +518,62 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <MyFeedback />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placements"
+            element={
+              <ProtectedRoute>
+                <Placements />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placements/experiences"
+            element={
+              <ProtectedRoute>
+                <PlacementExperiences />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placements/experiences/share"
+            element={
+              <ProtectedRoute>
+                <ShareExperience />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placements/experiences/:expId"
+            element={
+              <ProtectedRoute>
+                <PlacementExperiences />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/placements/:id"
+            element={
+              <ProtectedRoute>
+                <Placements />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/courses"
+            element={
+              <ProtectedRoute>
+                <Courses />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/courses/:code"
+            element={
+              <ProtectedRoute>
+                <Courses />
               </ProtectedRoute>
             }
           />

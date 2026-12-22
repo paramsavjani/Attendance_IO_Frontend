@@ -12,11 +12,15 @@ import {
   Zap, Gift, Search, Star, Rocket, PartyPopper, Info, CheckCircle, Github,
   MessageCircle, Users, TrendingUp, CalendarDays, GraduationCap,
   type LucideIcon,
+  Briefcase,
+  BadgeIndianRupee,
+  FileText,
 } from "lucide-react";
 import { SparkIcon } from "@/components/assistant/AssistantFab";
 import { originOf, revealFrom } from "@/lib/revealTransition";
 import { cn } from "@/lib/utils";
 import { API_CONFIG } from "@/lib/api";
+import { useAuth } from "@/contexts/AuthContext";
 import { requestAppReview } from "@/lib/in-app-review";
 import { RateAppServerPopup } from "@/components/RateAppServerPopup";
 import { StarRepoServerPopup } from "@/components/StarRepoServerPopup";
@@ -24,7 +28,7 @@ import { PopupYearChart } from "@/components/PopupYearChart";
 import { PopupPollPreview } from "@/components/polls/PopupPollPreview";
 
 /** Features this web bundle ships; sent with the popups request. Add a name when a popup needs it. */
-const SUPPORTED_FEATURES = ["polls"];
+const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications"];
 import confetti from "canvas-confetti";
 
 /**
@@ -130,6 +134,9 @@ const ICON_MAP: Record<string, LucideIcon> = {
   trend: TrendingUp,
   calendar: CalendarDays,
   graduation: GraduationCap,
+  briefcase: Briefcase,
+  rupee: BadgeIndianRupee,
+  file: FileText,
 };
 
 /** `assistant` is the app's own gradient spark, not a Lucide glyph, so it is rendered separately. */
@@ -281,6 +288,10 @@ export function ServerPopup() {
   const [secondaryClicked, setSecondaryClicked] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  // Placements are for DAU students only; the shared demo login never gets that announcement.
+  const { student } = useAuth();
+  const isDemoRef = useRef(Boolean(student?.isDemo));
+  isDemoRef.current = Boolean(student?.isDemo);
 
   const fireConfetti = useCallback(() => {
     const duration = 1500;
@@ -326,7 +337,8 @@ export function ServerPopup() {
         const timeoutId = setTimeout(() => controller.abort(), 5000);
         // Tell the backend which features this bundle has, so it never shows a popup for a
         // feature an older bundle is missing (popups list them in "requires").
-        const response = await fetch(`${API_CONFIG.ENDPOINTS.POPUPS}?supports=${SUPPORTED_FEATURES.join(",")}`, {
+        const supports = SUPPORTED_FEATURES.filter((f) => (f !== "placements" && f !== "experiences") || !isDemoRef.current);
+        const response = await fetch(`${API_CONFIG.ENDPOINTS.POPUPS}?supports=${supports.join(",")}`, {
           signal: controller.signal,
         });
         clearTimeout(timeoutId);

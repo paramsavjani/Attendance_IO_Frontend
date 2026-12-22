@@ -3,6 +3,7 @@ import { readCachedJson } from "@/lib/offlineCache";
 import { clearWidget } from "@/lib/widgetBridge";
 import { API_CONFIG, authenticatedFetch, getAppBuildNumber } from "@/lib/api";
 import { Capacitor } from "@capacitor/core";
+import { clearUnreadUpdates } from "@/lib/placementUpdates";
 import { initializePushNotifications, clearFcmToken } from "@/lib/notifications";
 import { getToken, setToken, removeToken } from "@/lib/token";
 
@@ -23,6 +24,8 @@ interface Student {
   afterLectureReminderEnabled?: boolean;
   /** Push when a classmate asks a poll in one of my subjects. */
   pollNotificationsEnabled?: boolean;
+  /** Push for new placement updates: new companies, shortlists and results. */
+  placementNotificationsEnabled?: boolean;
 }
 
 interface EnrolledSubject {
@@ -84,6 +87,7 @@ function toStudent(userData: any): Student {
     dailyReminderHours: Array.isArray(userData.dailyReminderHours) ? userData.dailyReminderHours : [],
     afterLectureReminderEnabled: userData.afterLectureReminderEnabled !== false,
     pollNotificationsEnabled: userData.pollNotificationsEnabled !== false,
+    placementNotificationsEnabled: userData.placementNotificationsEnabled !== false,
   };
 }
 
@@ -325,6 +329,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setEnrolledSubjects([]);
       removeToken();
       void clearWidget();
+      clearUnreadUpdates();
     }
   };
 
