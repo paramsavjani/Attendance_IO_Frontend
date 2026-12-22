@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { Ban, Check, GraduationCap, Laptop, Loader2, Trash2, X } from "lucide-react";
+import { Ban, BellRing, Check, GraduationCap, Laptop, Loader2, Trash2, X } from "lucide-react";
+import type { Subject } from "@/types/attendance";
 import type { LabTutorialStats } from "@/components/dashboard/LabTutorialTab";
 import {
   formatTime,
@@ -67,6 +68,7 @@ interface ScheduleSlotRowProps {
     extraClassIndex?: number,
   ) => void;
   onDeleteExtraClass: (subjectId: string, listIndex: number, extraClassIndexForKey: number) => void;
+  onOpenCreateNotice: (subject: Subject | null) => void;
 }
 
 export function ScheduleSlotRow({
@@ -89,6 +91,7 @@ export function ScheduleSlotRow({
   isSlotSaving,
   onMarkAttendance,
   onDeleteExtraClass,
+  onOpenCreateNotice,
 }: ScheduleSlotRowProps) {
   const timeStart = slotStartTime(slot);
   const timeEnd = slotEndTime(slot);
@@ -263,32 +266,46 @@ export function ScheduleSlotRow({
                     : (slot.location || slot.subject.classroomLocation || slot.subject.lecturePlace || slot.subject.code)}
                 </p>
               </div>
-              {status === "cancelled" ? (
-                <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted-foreground/10 flex-shrink-0">
-                  <Ban className="w-2.5 h-2.5 text-muted-foreground" />
-                  <span className="text-[10px] font-medium text-muted-foreground">Cancelled</span>
-                </div>
-              ) : (
-                <div className={cn(
-                  "flex items-center gap-0.5 px-1.5 py-0.5 rounded-full flex-shrink-0",
-                  needsAttention
-                    ? "bg-gradient-to-r from-destructive/15 to-orange-500/15"
-                    : percent >= 85
-                      ? "bg-gradient-to-r from-emerald-500/15 to-green-500/15"
-                      : "bg-gradient-to-r from-primary/10 to-blue-500/10",
-                )}>
-                  <span className={cn(
-                    "text-xs font-bold tabular-nums",
+              <div className="flex items-center gap-1 flex-shrink-0">
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onOpenCreateNotice(slot.subject);
+                  }}
+                  className="w-6 h-6 rounded-full flex items-center justify-center text-muted-foreground hover:text-red-500 hover:bg-red-500/10 active:scale-[0.92] transition-all"
+                  title="Notify class about this lecture"
+                  aria-label={`Notify class about ${slot.subject.name}`}
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                </button>
+                {status === "cancelled" ? (
+                  <div className="flex items-center gap-1 px-1.5 py-0.5 rounded-full bg-muted-foreground/10 flex-shrink-0">
+                    <Ban className="w-2.5 h-2.5 text-muted-foreground" />
+                    <span className="text-[10px] font-medium text-muted-foreground">Cancelled</span>
+                  </div>
+                ) : (
+                  <div className={cn(
+                    "flex items-center gap-0.5 px-1.5 py-0.5 rounded-full flex-shrink-0",
                     needsAttention
-                      ? "text-destructive"
+                      ? "bg-gradient-to-r from-destructive/15 to-orange-500/15"
                       : percent >= 85
-                        ? "text-emerald-600"
-                        : "text-primary",
+                        ? "bg-gradient-to-r from-emerald-500/15 to-green-500/15"
+                        : "bg-gradient-to-r from-primary/10 to-blue-500/10",
                   )}>
-                    {Math.round(percent)}%
-                  </span>
-                </div>
-              )}
+                    <span className={cn(
+                      "text-xs font-bold tabular-nums",
+                      needsAttention
+                        ? "text-destructive"
+                        : percent >= 85
+                          ? "text-emerald-600"
+                          : "text-primary",
+                    )}>
+                      {Math.round(percent)}%
+                    </span>
+                  </div>
+                )}
+              </div>
             </div>
 
             {/* Action buttons */}

@@ -17,6 +17,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
 import { API_CONFIG, getAppBuildNumber } from "@/lib/api";
 import { Subject } from "@/types/attendance";
+import { UrgentNotice } from "@/types/notice";
+import { fetchActiveNotices, markNoticeSeen, reportNotice } from "@/lib/notices";
+import { NoticeCard } from "@/components/notices/NoticeCard";
+import { CreateNoticeDialog } from "@/components/notices/CreateNoticeDialog";
+import { toast } from "sonner";
 import { useLocation } from "react-router-dom";
 import { isOverlayOpen } from "@/lib/backOverlay";
 import { usePollFeed } from "@/hooks/usePollFeed";
@@ -230,7 +235,10 @@ export default function Dashboard() {
     labTimetable,
     tutorialTimetable,
   });
-
+  const [createNoticeDialogOpen, setCreateNoticeDialogOpen] = useState(false);
+  const [noticePreselectedSubject, setNoticePreselectedSubject] = useState<Subject | null>(null);
+  const [activeNotices, setActiveNotices] = useState<UrgentNotice[]>([]);
+  const [dismissedNoticeIds, setDismissedNoticeIds] = useState<string[]>([]);
   const [leavePlannerOpen, setLeavePlannerOpen] = useState(false);
   // Same rule as the Subjects tab: the student's own minimum, then the course's, then 75%
   const minimumFor = useCallback(
@@ -238,6 +246,19 @@ export default function Dashboard() {
     [subjectMinAttendance]
   );
 
+  // Load active urgent notices for today
+  useEffect(() => {
+    if (!student) return;
+    const loadNotices = async () => {
+      try {
+        const notices = await fetchActiveNotices();
+        setActiveNotices(notices);
+      } catch (e) {
+        console.error("Failed to load active notices:", e);
+      }
+    };
+    loadNotices();
+  }, [student]);
   // Today's marks for the widget. The context holds whichever date is on screen, so remember
   // today's while it is showing and keep them when the student looks at another day.
   const widgetMarksRef = useRef<Record<string, string>>({});
@@ -443,6 +464,29 @@ export default function Dashboard() {
             onTouchMove={swipeHandlers.onTouchMove}
             onTouchEnd={swipeHandlers.onTouchEnd}
           >
+            {/* Unseen Urgent Notices on Home */}
+            {activeNotices
+              .filter((n) => !dismissedNoticeIds.includes(n.id))
+              .map((notice) => (
+                <NoticeCard
+                  key={notice.id}
+                  notice={notice}
+                  subject={enrolledSubjects.find((s) => s.id === notice.subjectId)}
+                  onDismiss={(id) => {
+                    markNoticeSeen(id);
+                    setDismissedNoticeIds((prev) => [...prev, id]);
+                  }}
+                  onReport={async (n) => {
+                    const res = await reportNotice({ noticeId: n.id });
+                    if (res.isHidden) {
+                      setDismissedNoticeIds((prev) => [...prev, n.id]);
+                      setActiveNotices((prev) => prev.filter((item) => item.id !== n.id));
+                    }
+                    toast.success(res.message);
+                  }}
+                />
+              ))}
+
             <ScheduleTab
               selectedDate={selectedDate}
               dateKey={dateKey}
@@ -468,6 +512,10 @@ export default function Dashboard() {
               deletingExtraClass={deletingExtraClass}
               onNavigateDate={navigateDate}
               onOpenAddClass={() => setAddClassDialogOpen(true)}
+              onOpenCreateNotice={(subject) => {
+                setNoticePreselectedSubject(subject);
+                setCreateNoticeDialogOpen(true);
+              }}
               onPlanLeave={() => setLeavePlannerOpen(true)}
               getAttendanceStatus={getAttendanceStatus}
               getSubjectAttendanceInfo={getSubjectAttendanceInfo}
@@ -568,6 +616,25 @@ export default function Dashboard() {
         extraClassesForDate={extraClassesForDate}
         onAddClass={handleAddClass}
       />
+
+      {/* Urgent Notice Creation Modal */}
+      {student && (
+        <CreateNoticeDialog
+          open={createNoticeDialogOpen}
+          onOpenChange={setCreateNoticeDialogOpen}
+          preselectedSubject={noticePreselectedSubject}
+          enrolledSubjects={enrolledSubjects}
+          currentStudent={{
+            id: student.id,
+            name: student.name,
+            rollNumber: student.rollNumber || student.sid,
+            pictureUrl: student.pictureUrl,
+          }}
+          onNoticeCreated={(notice) => {
+            setActiveNotices((prev) => [notice, ...prev]);
+          }}
+        />
+      )}
 
     </>
   );

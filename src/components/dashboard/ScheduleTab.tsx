@@ -1,5 +1,5 @@
 import { format } from "date-fns";
-import { BookOpen, ChevronLeft, ChevronRight, Plus, Sun, Sunrise } from "lucide-react";
+import { BellRing, BookOpen, ChevronLeft, ChevronRight, Plus, Sun, Sunrise } from "lucide-react";
 import { FinalAttendance, type OfficialStat } from "@/components/attendance/FinalAttendance";
 import type { LabTutorialStats } from "@/components/dashboard/LabTutorialTab";
 import { ScheduleSlotRow, type SavingState } from "@/components/dashboard/ScheduleSlotRow";
@@ -66,6 +66,7 @@ interface ScheduleTabProps {
     extraClassIndex?: number,
   ) => void;
   onDeleteExtraClass: (subjectId: string, listIndex: number, extraClassIndexForKey: number) => void;
+  onOpenCreateNotice: (subject: Subject | null) => void;
 }
 
 function ScheduleLoadingSkeleton() {
@@ -134,6 +135,7 @@ export function ScheduleTab({
   isSlotSaving,
   onMarkAttendance,
   onDeleteExtraClass,
+  onOpenCreateNotice,
 }: ScheduleTabProps) {
   return (
     <>
@@ -159,14 +161,24 @@ export function ScheduleTab({
             <ChevronRight className="w-4 h-4" />
           </button>
           {!isBeforeStartDate && (
-            <button
-              onClick={onOpenAddClass}
-              className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn text-white border active:scale-[0.98] transition-all font-medium text-xs"
-              title="Add a class"
-            >
-              <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
-              <span>Add class</span>
-            </button>
+            <>
+              <button
+                onClick={() => onOpenCreateNotice(null)}
+                className="w-9 h-9 rounded-full flex items-center justify-center bg-red-500/10 hover:bg-red-500/20 text-red-500 border border-red-500/20 active:scale-[0.95] transition-all"
+                title="Urgent notice for class"
+                aria-label="Urgent notice for class"
+              >
+                <BellRing className="w-4 h-4 stroke-[2.25]" />
+              </button>
+              <button
+                onClick={onOpenAddClass}
+                className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn text-white border active:scale-[0.98] transition-all font-medium text-xs"
+                title="Add a class"
+              >
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>Add class</span>
+              </button>
+            </>
           )}
         </div>
       </div>
@@ -236,6 +248,7 @@ export function ScheduleTab({
                   isSlotSaving={isSlotSaving}
                   onMarkAttendance={onMarkAttendance}
                   onDeleteExtraClass={onDeleteExtraClass}
+                  onOpenCreateNotice={onOpenCreateNotice}
                 />
               ))
             )}
