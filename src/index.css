@@ -309,7 +309,7 @@ html.sunrise-active .nav-glass.is-lens {
 }
 /* The pill rests scaled down to about 0.88 by 0.69, so its rim starts thicker to land on one sharp pixel */
 .is-segments.is-clear > .tab-drop::before {
-  padding: 1.45px 1.14px;
+  border-width: 1.45px 1.14px;
 }
 .is-segments.is-clear > .tab-item {
   color: hsl(0 0% 100% / 0.6);
@@ -537,8 +537,8 @@ html.sunrise-active .tab-bar-fade {
     --ring: 0px;
   }
 
-  /* Clear glass, for the top of the home page: nearly black, with a sharp rim that catches the light at two
-     corners, in place of the hazy glow and shadow. The rim is a gradient, so it is drawn by a masked layer. */
+  /* Clear glass, for the top of the home page: nearly black, with one sharp, even rim in place of the hazy
+     glow and shadow. The rim is its own layer so that it sits on top of the fill, border or not. */
   .glass-clear.glass-clear.glass-clear {
     --sheen: hsl(0 0% 100% / 0.03), hsl(0 0% 100% / 0.005);
     position: relative;
@@ -560,22 +560,15 @@ html.sunrise-active .tab-bar-fade {
     content: "";
     position: absolute;
     inset: 0;
-    padding: 1px;
+    border: 1px solid hsl(0 0% 100% / 0.17);
     border-radius: inherit;
-    background: linear-gradient(
-      160deg,
-      hsl(0 0% 100% / 0.34),
-      hsl(0 0% 100% / 0.11) 34%,
-      hsl(0 0% 100% / 0.08) 66%,
-      hsl(0 0% 100% / 0.24)
-    );
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
     pointer-events: none;
   }
   .glass-clear.border::before {
     inset: -1px;
+  }
+  .glass-clear.is-primary::before {
+    border-color: hsl(234 100% 86% / 0.4);
   }
 }
 
