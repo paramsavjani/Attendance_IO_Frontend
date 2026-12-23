@@ -2,6 +2,24 @@
 <html lang="en" class="dark">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // A page opened in the middle of a deploy can save the wrong copy of a file, and the browser then keeps it
+      // for a year: a black page. If one fails to load, fetch every file again past the cache, then reload once.
+      window.addEventListener("error", function (e) {
+        var bad = e.target && (e.target.src || e.target.href);
+        if (!bad || bad.indexOf(location.origin + "/assets/") !== 0) return;
+        try {
+          if (Date.now() - Number(sessionStorage.getItem("assets_refetched_at")) < 60000) return;
+          sessionStorage.setItem("assets_refetched_at", String(Date.now()));
+        } catch (_) {
+          return; // no storage: a second failure could not be told from the first, so don't risk a loop
+        }
+        var files = document.querySelectorAll('script[src*="/assets/"], link[href*="/assets/"]');
+        Promise.all(Array.prototype.map.call(files, function (f) {
+          return fetch(f.src || f.href, { cache: "reload" }).catch(function () {});
+        })).then(function () { location.reload(); });
+      }, true);
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
     <title>Attendance IO: Attendance Tracker for DAU (DA-IICT) Students</title>
     <meta name="description" content="Free attendance tracker for DAU (DA-IICT) students. Mark classes in one tap, see your attendance % in every subject and know how many classes you can still skip." />
