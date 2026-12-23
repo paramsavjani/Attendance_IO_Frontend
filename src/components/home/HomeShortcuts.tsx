@@ -17,7 +17,7 @@ interface HomeShortcutsProps {
 }
 
 const tile =
-  "glass glass-press flex h-12 min-w-0 items-center gap-2 rounded-xl border px-2 text-left transition-transform active:scale-[0.98]";
+  "glass glass-clear glass-press flex h-12 min-w-0 items-center gap-2 rounded-xl border px-2 text-left transition-transform active:scale-[0.98]";
 
 function placementsText(list: PlacementList | null): string {
   const s = list?.summary;

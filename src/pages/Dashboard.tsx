@@ -407,8 +407,8 @@ export default function Dashboard() {
           <div className="flex items-center gap-2">
             <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
               <PopoverTrigger asChild>
-                <button className="glass-btn p-2 rounded-lg transition-colors">
-                  <CalendarSearch className="w-4 h-4 text-muted-foreground" />
+                <button className="glass-btn glass-clear p-2 rounded-lg transition-colors">
+                  <CalendarSearch className="w-4 h-4 text-white/75" />
                 </button>
               </PopoverTrigger>
               <PopoverContent className="w-auto p-0 bg-popover border-border z-50" align="end">
@@ -424,7 +424,7 @@ export default function Dashboard() {
             {!isSelectedToday && (
               <button
                 onClick={goToToday}
-                className="glass-btn is-primary h-9 px-3 rounded-lg text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
+                className="glass-btn glass-clear is-primary h-9 px-3 rounded-lg text-primary-foreground text-xs font-medium flex items-center gap-1.5 transition-colors"
               >
                 <Sun className="w-3.5 h-3.5" />
                 Today
@@ -434,7 +434,7 @@ export default function Dashboard() {
         </div>
 
         <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full min-w-0 min-h-0 flex-1 flex flex-col">
-          <GlassSegmentedControl label="Home" segments={HOME_TABS} value={activeTab} onChange={setActiveTab} />
+          <GlassSegmentedControl className="is-clear" label="Home" segments={HOME_TABS} value={activeTab} onChange={setActiveTab} />
 
           <TabsContent
             value="schedule"

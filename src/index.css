@@ -297,6 +297,26 @@ html.sunrise-active .nav-glass.is-lens {
   background: hsl(0 0% 100% / 0.07);
   box-shadow: inset 0 0 0 1px hsl(0 0% 100% / 0.1);
 }
+/* The home page's tabs, in the same clear glass as the buttons around them (.glass-clear) */
+.is-segments.is-clear > .nav-glass {
+  /* Solid: over a see-through bar the lifted pill would show every word twice */
+  background: linear-gradient(to bottom, hsl(0 0% 4%), hsl(0 0% 2%));
+  box-shadow: none;
+}
+.is-segments.is-clear > .tab-drop {
+  background: linear-gradient(to bottom, hsl(0 0% 100% / 0.1), hsl(0 0% 100% / 0.05));
+  box-shadow: none;
+}
+/* The pill rests scaled down to about 0.88 by 0.69, so its rim starts thicker to land on one sharp pixel */
+.is-segments.is-clear > .tab-drop::before {
+  padding: 1.45px 1.14px;
+}
+.is-segments.is-clear > .tab-item {
+  color: hsl(0 0% 100% / 0.6);
+}
+.is-segments.is-clear > .tab-item[data-lit] {
+  color: hsl(0 0% 100%);
+}
 .tab-gloss {
   position: absolute;
   inset: 0;
@@ -515,6 +535,47 @@ html.sunrise-active .tab-bar-fade {
 
   .border:is(.glass, .glass-btn, .glass-input, .glass-float) {
     --ring: 0px;
+  }
+
+  /* Clear glass, for the top of the home page: nearly black, with a sharp rim that catches the light at two
+     corners, in place of the hazy glow and shadow. The rim is a gradient, so it is drawn by a masked layer. */
+  .glass-clear.glass-clear.glass-clear {
+    --sheen: hsl(0 0% 100% / 0.03), hsl(0 0% 100% / 0.005);
+    position: relative;
+    border-color: transparent;
+    background: linear-gradient(to bottom, var(--sheen)) border-box;
+    box-shadow: none;
+  }
+  .glass-clear.glass-btn.glass-btn {
+    --sheen: hsl(0 0% 100% / 0.075), hsl(0 0% 100% / 0.03);
+  }
+  .glass-clear.glass-btn.is-primary {
+    --sheen: hsl(234 72% 56%), hsl(234 72% 46%);
+  }
+  .glass-clear:is(.glass-press, .glass-btn):active {
+    filter: brightness(1.25);
+  }
+  .glass-clear::before,
+  .is-segments.is-clear > :is(.nav-glass, .tab-drop)::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    padding: 1px;
+    border-radius: inherit;
+    background: linear-gradient(
+      160deg,
+      hsl(0 0% 100% / 0.34),
+      hsl(0 0% 100% / 0.11) 34%,
+      hsl(0 0% 100% / 0.08) 66%,
+      hsl(0 0% 100% / 0.24)
+    );
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+    pointer-events: none;
+  }
+  .glass-clear.border::before {
+    inset: -1px;
   }
 }
 

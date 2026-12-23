@@ -137,7 +137,7 @@ export function ScheduleTab({
 }: ScheduleTabProps) {
   return (
     <>
-      <div className="flex items-center justify-between gap-1 glass rounded-full px-1 py-0.5">
+      <div className="flex items-center justify-between gap-1 glass glass-clear rounded-full px-1 py-0.5">
         <button
           onClick={() => onNavigateDate("prev")}
           className="w-9 h-9 rounded-full flex items-center justify-center transition-colors flex-shrink-0"
@@ -161,7 +161,7 @@ export function ScheduleTab({
           {!isBeforeStartDate && (
             <button
               onClick={onOpenAddClass}
-              className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn text-white border active:scale-[0.98] transition-all font-medium text-xs"
+              className="h-9 pl-2.5 pr-3 rounded-full flex items-center gap-1.5 glass-btn glass-clear text-white border active:scale-[0.98] transition-all font-medium text-xs"
               title="Add a class"
             >
               <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
