@@ -13,7 +13,7 @@ const STARS = [1, 2, 3, 4, 5];
 const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Love it"];
 
 /**
- * Overall review of the app: optional stars plus anything they want to write. Sent as ordinary feedback (the
+ * Overall review of the app: a few written words (required) plus optional stars. Sent as ordinary feedback (the
  * stars go in the title), so it lands on the admin's Feedback page and the reply reaches them in Your feedback.
  * Opened by ServerPopup for a popup whose primary action is "app_review".
  */
@@ -49,7 +49,7 @@ export function AppReviewPopup({
   }, [open]);
 
   const body = text.trim();
-  const ready = stars > 0 || body.length > 0;
+  const ready = body.length > 0;
 
   async function send() {
     if (!ready || sending) return;
@@ -61,7 +61,7 @@ export function AppReviewPopup({
         body: JSON.stringify({
           type: "feedback",
           title: stars > 0 ? `Overall review: ${stars}/5` : "Overall review",
-          description: body || "Only gave stars, no message.",
+          description: body,
         }),
       });
       if (!response.ok) throw new Error("not sent");
@@ -116,10 +116,16 @@ export function AppReviewPopup({
             maxLength={MAX}
             rows={3}
             disabled={sending}
+            required
             aria-label="Your review or suggestion"
             placeholder="What do you like? What should be better? Any new feature you want?"
             className="glass-input resize-none rounded-2xl text-[16px] leading-relaxed placeholder:text-[14px] placeholder:text-white/30"
           />
+          {stars > 0 && !ready && (
+            <p className="mt-1.5 text-center text-[12px] text-white/60" role="status">
+              Write a few words to send your review.
+            </p>
+          )}
           {text.length > 400 && <p className="mt-1.5 text-right text-[11px] tabular-nums text-white/40">{text.length}/{MAX}</p>}
         </div>
 
