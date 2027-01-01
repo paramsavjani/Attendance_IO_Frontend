@@ -23,18 +23,20 @@ import { API_CONFIG } from "@/lib/api";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestAppReview } from "@/lib/in-app-review";
 import { RateAppServerPopup } from "@/components/RateAppServerPopup";
+import { AppReviewPopup } from "@/components/AppReviewPopup";
 import { StarRepoServerPopup } from "@/components/StarRepoServerPopup";
 import { PopupYearChart } from "@/components/PopupYearChart";
 import { PopupPollPreview } from "@/components/polls/PopupPollPreview";
 
 /** Features this web bundle ships; sent with the popups request. Add a name when a popup needs it. */
-const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications"];
+const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications", "app_review"];
 import confetti from "canvas-confetti";
 
 /**
  * Popup JSON (GET /api/app/popups): primaryAction/secondaryAction may use
  * - route + optional action "navigate" (default): go to route
  * - action "rate_app" | "in_app_review": shown in RateAppServerPopup (update-style dialog), not feature UI
+ * - action "app_review": shown in AppReviewPopup, where they write an overall review of the app
  * - action "open_url" + url: opens an external link (Capacitor in-app browser on native,
  *   new tab on web) without closing the popup, so a second action button stays clickable
  *
@@ -77,7 +79,7 @@ interface PopupAction {
   /** Used when action is omitted or "navigate" */
   route?: string;
   /** Overrides navigation when set */
-  action?: "navigate" | "rate_app" | "in_app_review" | "open_url";
+  action?: "navigate" | "rate_app" | "in_app_review" | "app_review" | "open_url";
   /** Used when action is "open_url" */
   url?: string;
   icon?: string;
@@ -246,6 +248,10 @@ function isReviewPopup(p: ServerPopupData): boolean {
   return a === "rate_app" || a === "in_app_review";
 }
 
+function isAppReviewPopup(p: ServerPopupData): boolean {
+  return p.primaryAction?.action === "app_review";
+}
+
 function isLinkPopup(p: ServerPopupData): boolean {
   return p.primaryAction?.action === "open_url";
 }
@@ -337,7 +343,7 @@ export function ServerPopup() {
         const timeoutId = setTimeout(() => controller.abort(), 5000);
         // Tell the backend which features this bundle has, so it never shows a popup for a
         // feature an older bundle is missing (popups list them in "requires").
-        const supports = SUPPORTED_FEATURES.filter((f) => (f !== "placements" && f !== "experiences") || !isDemoRef.current);
+        const supports = SUPPORTED_FEATURES.filter((f) => !["placements", "experiences", "app_review"].includes(f) || !isDemoRef.current);
         const response = await fetch(`${API_CONFIG.ENDPOINTS.POPUPS}?supports=${supports.join(",")}`, {
           signal: controller.signal,
         });
@@ -354,7 +360,7 @@ export function ServerPopup() {
           setSecondaryClicked(isActionClicked(toShow.id, "secondary"));
           timer = setTimeout(() => {
             setOpen(true);
-            if (!isReviewPopup(toShow)) {
+            if (!isReviewPopup(toShow) && !isAppReviewPopup(toShow)) {
               setTimeout(() => {
                 setIsVisible(true);
                 if (toShow.confetti !== false) fireConfetti();
@@ -375,7 +381,7 @@ export function ServerPopup() {
 
   const close = () => {
     if (popup) markPopupShown(popup);
-    if (popup && isReviewPopup(popup)) {
+    if (popup && (isReviewPopup(popup) || isAppReviewPopup(popup))) {
       setOpen(false);
       return;
     }
@@ -447,6 +453,19 @@ export function ServerPopup() {
         dismissLabel={popup.dismissLabel}
         onLater={close}
         onPrimary={handlePrimary}
+      />
+    );
+  }
+
+  if (isAppReviewPopup(popup) && popup.primaryAction) {
+    return (
+      <AppReviewPopup
+        open={open}
+        title={popup.title}
+        subtitle={popup.subtitle}
+        sendLabel={popup.primaryAction.label}
+        dismissLabel={popup.dismissLabel || "Not now"}
+        onClose={close}
       />
     );
   }
