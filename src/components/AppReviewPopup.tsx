@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { trackAppEvent } from "@/contexts/AuthContext";
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
 import { useCloseOnBack } from "@/lib/backOverlay";
+import { APP_REVIEW_TITLE } from "@/lib/feedback";
 import { cn } from "@/lib/utils";
 
 const MAX = 500;
@@ -16,6 +17,9 @@ const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Love it"];
  * Overall review of the app: a few written words (required) plus optional stars. Sent as ordinary feedback (the
  * stars go in the title), so it lands on the admin's Feedback page and the reply reaches them in Your feedback.
  * Opened by ServerPopup for a popup whose primary action is "app_review".
+ *
+ * Without a `dismissLabel` the review is required: nothing closes it except sending. Only if sending fails does a
+ * "Later" button appear, so a dead connection never locks anyone out of the app; it asks again on the next open.
  */
 export function AppReviewPopup({
   open,
@@ -24,21 +28,29 @@ export function AppReviewPopup({
   sendLabel,
   dismissLabel,
   onClose,
+  onLater,
 }: {
   open: boolean;
   title: string;
   subtitle?: string;
   sendLabel: string;
-  dismissLabel: string;
+  /** Null makes the review required. */
+  dismissLabel: string | null;
   /** Called once it's sent or dismissed. */
   onClose: () => void;
+  /** Called when a required review couldn't be sent and they put it off; it should be asked again. */
+  onLater: () => void;
 }) {
   const [stars, setStars] = useState(0);
   const [text, setText] = useState("");
   const [sending, setSending] = useState(false);
+  const [failed, setFailed] = useState(false);
   const tracked = useRef(false);
+  const closeLabel = dismissLabel ?? (failed ? "Later" : null);
   const dismiss = () => {
-    if (!sending) onClose();
+    if (sending || !closeLabel) return;
+    if (dismissLabel) onClose();
+    else onLater();
   };
   useCloseOnBack(open, dismiss);
 
@@ -57,10 +69,11 @@ export function AppReviewPopup({
     try {
       const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.SUBMIT_FEEDBACK, {
         method: "POST",
+        signal: AbortSignal.timeout?.(20000),
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           type: "feedback",
-          title: stars > 0 ? `Overall review: ${stars}/5` : "Overall review",
+          title: stars > 0 ? `${APP_REVIEW_TITLE}: ${stars}/5` : APP_REVIEW_TITLE,
           description: body,
         }),
       });
@@ -68,6 +81,7 @@ export function AppReviewPopup({
       toast.success("Thank you! Your review is sent.");
       onClose();
     } catch {
+      setFailed(true);
       toast.error("Couldn't send it. Check your internet and try again.");
     } finally {
       setSending(false);
@@ -130,14 +144,16 @@ export function AppReviewPopup({
         </div>
 
         <div className="flex gap-2 px-5 pb-5 pt-4">
-          <button
-            type="button"
-            onClick={dismiss}
-            disabled={sending}
-            className="min-h-[46px] flex-1 rounded-2xl text-[13.5px] text-white/55 active:bg-white/[0.05] disabled:opacity-50"
-          >
-            {dismissLabel}
-          </button>
+          {closeLabel && (
+            <button
+              type="button"
+              onClick={dismiss}
+              disabled={sending}
+              className="min-h-[46px] flex-1 rounded-2xl text-[13.5px] text-white/55 active:bg-white/[0.05] disabled:opacity-50"
+            >
+              {closeLabel}
+            </button>
+          )}
           <button
             type="button"
             onClick={send}

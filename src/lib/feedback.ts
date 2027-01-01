@@ -47,6 +47,21 @@ export async function fetchMyFeedback(): Promise<MyFeedback> {
   }
 }
 
+/** Title of an overall app review; the stars, if any, follow it. */
+export const APP_REVIEW_TITLE = "Overall review";
+
+/** Whether the caller already sent an overall app review. Null when we couldn't find out. */
+export async function hasReviewedApp(): Promise<boolean | null> {
+  try {
+    const response = await authenticatedFetch(API_CONFIG.ENDPOINTS.MY_FEEDBACK, { signal: AbortSignal.timeout?.(10000) });
+    if (!response.ok) return null;
+    const data = (await response.json()) as Partial<MyFeedback>;
+    return (data.items ?? []).some((item) => item.title.startsWith(APP_REVIEW_TITLE));
+  } catch {
+    return null;
+  }
+}
+
 /** Clears the unread badge for one thread. Best effort — the badge reappearing is not a bug worth a toast. */
 export async function markFeedbackSeen(feedbackId: number): Promise<void> {
   try {

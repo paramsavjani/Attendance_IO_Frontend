@@ -20,6 +20,7 @@ import { SparkIcon } from "@/components/assistant/AssistantFab";
 import { originOf, revealFrom } from "@/lib/revealTransition";
 import { cn } from "@/lib/utils";
 import { API_CONFIG } from "@/lib/api";
+import { hasReviewedApp } from "@/lib/feedback";
 import { useAuth } from "@/contexts/AuthContext";
 import { requestAppReview } from "@/lib/in-app-review";
 import { RateAppServerPopup } from "@/components/RateAppServerPopup";
@@ -29,14 +30,15 @@ import { PopupYearChart } from "@/components/PopupYearChart";
 import { PopupPollPreview } from "@/components/polls/PopupPollPreview";
 
 /** Features this web bundle ships; sent with the popups request. Add a name when a popup needs it. */
-const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications", "app_review"];
+const SUPPORTED_FEATURES = ["polls", "placements", "experiences", "placement_notifications", "app_review", "app_review_required"];
 import confetti from "canvas-confetti";
 
 /**
  * Popup JSON (GET /api/app/popups): primaryAction/secondaryAction may use
  * - route + optional action "navigate" (default): go to route
  * - action "rate_app" | "in_app_review": shown in RateAppServerPopup (update-style dialog), not feature UI
- * - action "app_review": shown in AppReviewPopup, where they write an overall review of the app
+ * - action "app_review": shown in AppReviewPopup, where they write an overall review of the app. With
+ *   dismissLabel null it is required, and skipped for anyone who already sent one (needs "app_review_required")
  * - action "open_url" + url: opens an external link (Capacitor in-app browser on native,
  *   new tab on web) without closing the popup, so a second action button stays clickable
  *
@@ -336,6 +338,7 @@ export function ServerPopup() {
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let cancelled = false;
 
     const fetchPopups = async () => {
       try {
@@ -343,7 +346,7 @@ export function ServerPopup() {
         const timeoutId = setTimeout(() => controller.abort(), 5000);
         // Tell the backend which features this bundle has, so it never shows a popup for a
         // feature an older bundle is missing (popups list them in "requires").
-        const supports = SUPPORTED_FEATURES.filter((f) => !["placements", "experiences", "app_review"].includes(f) || !isDemoRef.current);
+        const supports = SUPPORTED_FEATURES.filter((f) => !["placements", "experiences", "app_review", "app_review_required"].includes(f) || !isDemoRef.current);
         const response = await fetch(`${API_CONFIG.ENDPOINTS.POPUPS}?supports=${supports.join(",")}`, {
           signal: controller.signal,
         });
@@ -353,17 +356,30 @@ export function ServerPopup() {
         const data = await response.json();
         const popups: ServerPopupData[] = data.popups || [];
 
-        const toShow = popups.find((p) => p.enabled && shouldShowPopup(p));
+        let toShow: ServerPopupData | undefined;
+        for (const p of popups) {
+          if (!p.enabled || !shouldShowPopup(p)) continue;
+          if (isAppReviewPopup(p) && !p.dismissLabel) {
+            // Can't be closed, so only ask when we know they haven't reviewed yet.
+            const reviewed = await hasReviewedApp();
+            if (reviewed) markPopupShown(p);
+            if (reviewed !== false) continue;
+          }
+          toShow = p;
+          break;
+        }
+        if (cancelled) return;
         if (toShow) {
-          setPopup(toShow);
+          const chosen = toShow;
+          setPopup(chosen);
           setPrimaryClicked(isActionClicked(toShow.id, "primary"));
           setSecondaryClicked(isActionClicked(toShow.id, "secondary"));
           timer = setTimeout(() => {
             setOpen(true);
-            if (!isReviewPopup(toShow) && !isAppReviewPopup(toShow)) {
+            if (!isReviewPopup(chosen) && !isAppReviewPopup(chosen)) {
               setTimeout(() => {
                 setIsVisible(true);
-                if (toShow.confetti !== false) fireConfetti();
+                if (chosen.confetti !== false) fireConfetti();
               }, 50);
             }
           }, 600);
@@ -375,6 +391,7 @@ export function ServerPopup() {
 
     fetchPopups();
     return () => {
+      cancelled = true;
       if (timer) clearTimeout(timer);
     };
   }, [fireConfetti]);
@@ -464,8 +481,9 @@ export function ServerPopup() {
         title={popup.title}
         subtitle={popup.subtitle}
         sendLabel={popup.primaryAction.label}
-        dismissLabel={popup.dismissLabel || "Not now"}
+        dismissLabel={popup.dismissLabel}
         onClose={close}
+        onLater={() => setOpen(false)}
       />
     );
   }
