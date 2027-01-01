@@ -67,6 +67,9 @@ async function openExternalUrl(url: string): Promise<void> {
 
 const POPUP_STORAGE_PREFIX = "aio_popup_";
 const POPUP_CLICK_STORAGE_PREFIX = "aio_popup_clicked_";
+const POPUP_VIEWS_STORAGE_PREFIX = "aio_popup_views_";
+/** A required review can be put off with "Later" from this showing on. */
+const POSTPONE_FROM_VIEW = 3;
 
 type ActionSlot = "primary" | "secondary";
 
@@ -254,6 +257,19 @@ function isAppReviewPopup(p: ServerPopupData): boolean {
   return p.primaryAction?.action === "app_review";
 }
 
+/** Counts one more showing of a popup on this device and returns the total. */
+function countPopupView(popupId: string): number {
+  const key = POPUP_VIEWS_STORAGE_PREFIX + popupId;
+  try {
+    const views = (Number(localStorage.getItem(key)) || 0) + 1;
+    localStorage.setItem(key, String(views));
+    return views;
+  } catch {
+    // Can't count, so don't trap them behind a required popup.
+    return Infinity;
+  }
+}
+
 function isLinkPopup(p: ServerPopupData): boolean {
   return p.primaryAction?.action === "open_url";
 }
@@ -294,6 +310,7 @@ export function ServerPopup() {
   const [isVisible, setIsVisible] = useState(false);
   const [primaryClicked, setPrimaryClicked] = useState(false);
   const [secondaryClicked, setSecondaryClicked] = useState(false);
+  const [canPostpone, setCanPostpone] = useState(false);
   const heroRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   // Placements are for DAU students only; the shared demo login never gets that announcement.
@@ -375,6 +392,7 @@ export function ServerPopup() {
           setPrimaryClicked(isActionClicked(toShow.id, "primary"));
           setSecondaryClicked(isActionClicked(toShow.id, "secondary"));
           timer = setTimeout(() => {
+            if (isAppReviewPopup(chosen)) setCanPostpone(countPopupView(chosen.id) >= POSTPONE_FROM_VIEW);
             setOpen(true);
             if (!isReviewPopup(chosen) && !isAppReviewPopup(chosen)) {
               setTimeout(() => {
@@ -482,6 +500,7 @@ export function ServerPopup() {
         subtitle={popup.subtitle}
         sendLabel={popup.primaryAction.label}
         dismissLabel={popup.dismissLabel}
+        canPostpone={canPostpone}
         onClose={close}
         onLater={() => setOpen(false)}
       />

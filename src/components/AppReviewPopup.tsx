@@ -18,8 +18,9 @@ const STAR_WORDS = ["", "Bad", "Not great", "Okay", "Good", "Love it"];
  * stars go in the title), so it lands on the admin's Feedback page and the reply reaches them in Your feedback.
  * Opened by ServerPopup for a popup whose primary action is "app_review".
  *
- * Without a `dismissLabel` the review is required: nothing closes it except sending. Only if sending fails does a
- * "Later" button appear, so a dead connection never locks anyone out of the app; it asks again on the next open.
+ * Without a `dismissLabel` the review is required: nothing closes it except sending. A "Later" button appears only
+ * from the third time it's shown (`canPostpone`) or if sending fails, so nobody is locked out of the app; it asks
+ * again on the next open.
  */
 export function AppReviewPopup({
   open,
@@ -27,6 +28,7 @@ export function AppReviewPopup({
   subtitle,
   sendLabel,
   dismissLabel,
+  canPostpone,
   onClose,
   onLater,
 }: {
@@ -36,9 +38,11 @@ export function AppReviewPopup({
   sendLabel: string;
   /** Null makes the review required. */
   dismissLabel: string | null;
+  /** Offers "Later" on a required review. */
+  canPostpone: boolean;
   /** Called once it's sent or dismissed. */
   onClose: () => void;
-  /** Called when a required review couldn't be sent and they put it off; it should be asked again. */
+  /** Called when they put off a required review; it should be asked again. */
   onLater: () => void;
 }) {
   const [stars, setStars] = useState(0);
@@ -46,7 +50,7 @@ export function AppReviewPopup({
   const [sending, setSending] = useState(false);
   const [failed, setFailed] = useState(false);
   const tracked = useRef(false);
-  const closeLabel = dismissLabel ?? (failed ? "Later" : null);
+  const closeLabel = dismissLabel ?? (failed || canPostpone ? "Later" : null);
   const dismiss = () => {
     if (sending || !closeLabel) return;
     if (dismissLabel) onClose();
