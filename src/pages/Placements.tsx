@@ -28,10 +28,31 @@ import { PlacementInsights } from "@/components/placements/PlacementInsights";
 import { ExperienceCard } from "@/components/placements/ExperienceCard";
 import { AskAiCard, BackButton, card, CompanyMark, EmptyNote, label, ListSkeleton, Metric, PageHeader } from "@/components/placements/PlacementPieces";
 import { CompanyTimeline, timelineOf } from "@/components/placements/CompanyTimeline";
+import {
+  ApplicationTrackerCard,
+  EligibilityBadge,
+  EligibilityProfileCard,
+  StatusPill,
+  StudentMatchPill,
+} from "@/components/placements/EligibilityTrackerUI";
 import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PdfViewer } from "@/components/placements/PdfViewer";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
 import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
+import { useAuth } from "@/contexts/AuthContext";
+import {
+  evaluateCardEligibility,
+  evaluateCompanyEligibility,
+  findStudentMatchesInCompany,
+  isStudentSelectedInCard,
+  normalizeRollNumber,
+  trackerScopeKey,
+  usePlacementTracker,
+  type ApplicationEntry,
+  type DetectedHighlight,
+  type EligibilityProfile,
+  type EligibilityResult,
+} from "@/lib/placementTracker";
 import { countUpdates, markAllSeen, markSeen, type UpdatesTab, useUnread, useUnreadTotal } from "@/lib/placementUpdates";
 import { cn } from "@/lib/utils";
 import {
@@ -65,6 +86,7 @@ const FORBIDDEN = "Placements are only for DAU students. Sign in with your @dau.
 
 const FILTERS = [
   { key: "all", label: "All" },
+  { key: "eligible", label: "Eligible only" },
   { key: "placed", label: "With results" },
   { key: "B.Tech", label: "B.Tech" },
 ] as const;
@@ -108,6 +130,9 @@ function scrollParent(el: HTMLElement | null): HTMLElement | null {
 
 function ListView() {
   const navigate = useNavigate();
+  const { student } = useAuth();
+  const rollNumber = student?.rollNumber ?? student?.sid ?? null;
+  const tracker = usePlacementTracker(trackerScopeKey(student));
   // Back from a company (POP) restores the list as it was; any other way in starts fresh.
   const returning = useNavigationType() === "POP" && listMemory.data != null;
   const openedFrom = ((useLocation().state as { from?: PlacementsFrom } | null)?.from ?? "direct") as PlacementsFrom;
@@ -139,13 +164,26 @@ function ListView() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const eligibilityById = useMemo(() => {
+    const map = new Map<string, EligibilityResult>();
+    if (!data || !tracker.profile) return map;
+    for (const c of data.companies) {
+      map.set(c.id, evaluateCardEligibility(tracker.profile, c));
+    }
+    return map;
+  }, [data, tracker.profile]);
+
   const rows = useMemo(() => {
     if (!data) return [];
     const q = query.trim().toLowerCase();
     const byName = (c: PlacementCompanyCard) => [c.name, ...c.roles, ...c.offerTypes].join(" ").toLowerCase().includes(q);
     const list = data.companies.filter((c) => {
       if (filter === "placed" && c.selectedCount === 0) return false;
-      if (filter !== "all" && filter !== "placed" && !c.programmes.includes(filter)) return false;
+      if (filter === "eligible") {
+        if (!tracker.profile) return false;
+        if (eligibilityById.get(c.id)?.kind !== "eligible") return false;
+      }
+      if (filter !== "all" && filter !== "placed" && filter !== "eligible" && !c.programmes.includes(filter)) return false;
       return !q || byName(c) || matchingStudents(c.students, q).length > 0;
     });
     // By the top of the range, then its bottom: "7–30" sorts with the 30s, ahead of a flat 25
@@ -160,7 +198,7 @@ function ListView() {
     if (sort === "selected") list.sort((a, b) => b.selectedCount - a.selectedCount || (b.minCtcLpa ?? 0) - (a.minCtcLpa ?? 0));
     // Companies that match by themselves come before the ones found through a student they selected
     return q ? list.sort((a, b) => Number(byName(b)) - Number(byName(a))) : list;
-  }, [data, query, filter, sort]);
+  }, [data, query, filter, sort, tracker.profile, eligibilityById]);
 
   // Log what students search for, once they stop typing
   const loggedQuery = useRef("");
@@ -262,6 +300,12 @@ function ListView() {
 
       {data && (
         <>
+          <EligibilityProfileCard
+            profile={tracker.profile}
+            onSave={tracker.saveProfile}
+            onClear={tracker.clearProfile}
+          />
+
           <div className="space-y-2.5">
             <div className="flex gap-2">
               <div className="relative min-w-0 flex-1">
@@ -320,8 +364,24 @@ function ListView() {
             </div>
           )}
 
-          {rows.length > 0 && <CompanyGroup companies={rows} query={query} onOpen={(id) => openCompany(id, "list")} />}
-          {rows.length === 0 && <EmptyNote>No company or placed student matches that.</EmptyNote>}
+          {rows.length > 0 && (
+            <CompanyGroup
+              companies={rows}
+              query={query}
+              onOpen={(id) => openCompany(id, "list")}
+              eligibilityById={eligibilityById}
+              applications={tracker.applications}
+              detectedHighlights={tracker.detectedHighlights}
+              rollNumber={rollNumber}
+            />
+          )}
+          {rows.length === 0 && (
+            <EmptyNote>
+              {filter === "eligible" && !tracker.profile
+                ? "Set up your eligibility profile above to filter companies you're eligible for."
+                : "No company or placed student matches that."}
+            </EmptyNote>
+          )}
 
           <AskAiCard
             title="Ask about placements"
@@ -339,19 +399,43 @@ function ListView() {
   );
 }
 
-function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompanyCard[]; query: string; onOpen: (id: string) => void }) {
+function CompanyGroup({
+  companies,
+  query,
+  onOpen,
+  eligibilityById,
+  applications,
+  detectedHighlights,
+  rollNumber,
+}: {
+  companies: PlacementCompanyCard[];
+  query: string;
+  onOpen: (id: string) => void;
+  eligibilityById: Map<string, EligibilityResult>;
+  applications: Record<string, ApplicationEntry>;
+  detectedHighlights: Record<string, DetectedHighlight>;
+  rollNumber: string | null;
+}) {
   const unread = useUnread();
   return (
     <section>
       <div className={cn(card, "divide-y divide-white/[0.06]")}>
         {companies.map((c) => {
           const found = matchingStudents(c.students, query);
+          const eligibility = eligibilityById.get(c.id);
+          const appStatus = applications[c.id]?.status;
+          const isSelectedMe = isStudentSelectedInCard(c, rollNumber);
+          const isShortlistedMe = !isSelectedMe && Boolean(detectedHighlights[c.id]?.shortlisted);
           return (
             <button
               key={c.id}
               type="button"
               onClick={() => onOpen(c.id)}
-              className="flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.06]"
+              className={cn(
+                "flex min-h-[64px] w-full items-center gap-3 px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.06]",
+                isSelectedMe && "bg-emerald-500/[0.08] shadow-[inset_3px_0_0_rgba(52,211,153,0.85)]",
+                isShortlistedMe && "bg-violet-500/[0.07] shadow-[inset_3px_0_0_rgba(167,139,250,0.85)]",
+              )}
             >
               <span className="relative shrink-0">
                 <CompanyMark name={c.name} id={c.id} />
@@ -379,6 +463,14 @@ function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompan
                           ? "Pre-placement offers"
                           : "Off-campus results"
                         : c.offerTypes.join(" · ")}
+                  </span>
+                )}
+                {(isSelectedMe || isShortlistedMe || eligibility || appStatus) && (
+                  <span className="mt-1.5 flex flex-wrap items-center gap-1">
+                    {isSelectedMe && <StudentMatchPill kind="selected" />}
+                    {isShortlistedMe && <StudentMatchPill kind="shortlisted" />}
+                    {eligibility && <EligibilityBadge result={eligibility} compact />}
+                    {appStatus && <StatusPill status={appStatus} />}
                   </span>
                 )}
               </span>
@@ -465,6 +557,11 @@ type Tab = "roles" | "selected" | "timeline" | "interviews" | "files";
 
 function CompanyView({ id }: { id: string }) {
   const navigate = useNavigate();
+  const { student } = useAuth();
+  const rollNumber = student?.rollNumber ?? student?.sid ?? null;
+  const normalizedRoll = normalizeRollNumber(rollNumber);
+  const tracker = usePlacementTracker(trackerScopeKey(student));
+  const { recordShortlistHighlight } = tracker;
   const from = ((useLocation().state as { from?: PlacementsFrom } | null)?.from ?? "direct") as PlacementsFrom;
   const [company, setCompany] = useState<PlacementCompany | null | undefined>(undefined);
   const [error, setError] = useState<string | null>(null);
@@ -507,6 +604,13 @@ function CompanyView({ id }: { id: string }) {
     if (openId && (tab === "roles" || tab === "selected" || tab === "timeline")) markSeen(openId, tab);
   }, [openId, tab]);
 
+  // Remember shortlist matches spotted on this company so the list view can highlight them too
+  useEffect(() => {
+    if (!company || !normalizedRoll) return;
+    const matches = findStudentMatchesInCompany(company, normalizedRoll);
+    recordShortlistHighlight(company.id, matches.shortlisted, matches.shortlistRounds);
+  }, [company, normalizedRoll, recordShortlistHighlight]);
+
   const back = () => (window.history.length > 1 ? navigate(-1) : navigate("/placements", { replace: true }));
 
   if (error || company === null) {
@@ -527,6 +631,8 @@ function CompanyView({ id }: { id: string }) {
   }
 
   const c = company;
+  const companyEligibility = tracker.profile ? evaluateCompanyEligibility(tracker.profile, c) : null;
+  const studentMatches = findStudentMatchesInCompany(c, rollNumber);
   const files = c.drives.flatMap((d) => (d.jdFiles ?? []).map((f) => ({ ...f, drive: d.title, eventId: d.eventId })));
   const selected = [...c.selections.filter((x) => x.kind === "PPO"), ...c.selections.filter((x) => x.kind !== "PPO")];
   const timeline = timelineOf(c);
@@ -546,13 +652,23 @@ function CompanyView({ id }: { id: string }) {
         <p className="min-w-0 flex-1 truncate text-[13px] text-white/45">Placements</p>
       </div>
 
-      <section className={cn(card, "relative p-4")}>
+      <section
+        className={cn(
+          card,
+          "relative p-4",
+          studentMatches.selected && "border-emerald-400/35 bg-emerald-500/[0.06]",
+          !studentMatches.selected && studentMatches.shortlisted && "border-violet-400/35 bg-violet-500/[0.06]",
+        )}
+      >
         <div className="pointer-events-none absolute -right-14 -top-16 h-40 w-40 rounded-full bg-violet-500/15 blur-3xl" />
         <div className="relative flex items-center gap-3.5">
           <CompanyMark name={c.name} id={c.id} size="lg" />
           <div className="min-w-0 flex-1">
             <h1 className="text-[22px] font-bold leading-tight tracking-tight">{c.name}</h1>
             <div className="mt-1.5 flex flex-wrap gap-1.5">
+              {studentMatches.selected && <StudentMatchPill kind="selected" />}
+              {!studentMatches.selected && studentMatches.shortlisted && <StudentMatchPill kind="shortlisted" />}
+              {companyEligibility && <EligibilityBadge result={companyEligibility} />}
               {c.offerTypes.map((t) => (
                 <span key={t} className={cn("rounded-md px-1.5 py-0.5 text-[10.5px] font-semibold", t === "PPO" ? "bg-amber-400/15 text-amber-300" : "bg-white/[0.07] text-white/70")}>
                   {t}
@@ -567,11 +683,23 @@ function CompanyView({ id }: { id: string }) {
             </div>
           </div>
         </div>
+        {(studentMatches.selected || studentMatches.shortlisted) && (
+          <p className={cn("relative mt-3 rounded-xl border px-3 py-2 text-[12px] font-medium", studentMatches.selected ? "border-emerald-400/25 bg-emerald-400/10 text-emerald-200" : "border-violet-400/25 bg-violet-400/10 text-violet-200")}>
+            {studentMatches.selected
+              ? `Your roll number appears in ${c.name}'s selections${studentMatches.selectedRoles.length ? ` (${studentMatches.selectedRoles.join(", ")})` : ""}.`
+              : `Your roll number appears in ${c.name}'s shortlist${studentMatches.shortlistRounds.length ? ` (${studentMatches.shortlistRounds.join(", ")})` : ""}.`}
+          </p>
+        )}
         <div className="relative mt-4 grid grid-cols-3 divide-x divide-white/[0.07] rounded-xl bg-black/25 py-2.5">
           <Metric value={c.maxCtcLpa != null ? `₹${formatLpa(c.minCtcLpa, c.maxCtcLpa).replace(" – ", "–")}L` : "—"} label="Package" />
           <Metric value={c.minCpi != null ? String(c.minCpi) : "—"} label="CPI cut-off" />
           <Metric value={c.selectedCount} label="Placed" accent={c.selectedCount > 0} />
         </div>
+        {companyEligibility?.backlogUnverified && (
+          <p className="relative mt-2.5 text-[11px] leading-snug text-amber-200/80">
+            Note: portal data doesn't always list backlog limits — double-check the JD/mail for active backlog rules.
+          </p>
+        )}
         {c.programmes.length > 0 && (
           <div className="relative mt-3.5 flex items-start gap-2">
             <GraduationCap className="mt-0.5 h-4 w-4 shrink-0 text-white/40" />
@@ -579,6 +707,12 @@ function CompanyView({ id }: { id: string }) {
           </div>
         )}
       </section>
+
+      <ApplicationTrackerCard
+        entry={tracker.applications[c.id]}
+        onStatusChange={(status) => tracker.setApplicationStatus(c.id, status)}
+        onNoteChange={(note) => tracker.setApplicationNote(c.id, note)}
+      />
 
       <GlassSegmentedControl
         label={c.name}
@@ -593,7 +727,14 @@ function CompanyView({ id }: { id: string }) {
       {tab === "roles" && (
         <div className="space-y-5">
           {c.drives.map((d) => (
-            <DriveSection key={d.eventId} drive={d} titled={c.drives.length > 1} co={{ id: c.id, name: c.name }} />
+            <DriveSection
+              key={d.eventId}
+              drive={d}
+              titled={c.drives.length > 1}
+              co={{ id: c.id, name: c.name }}
+              profile={tracker.profile}
+              driveEligibility={companyEligibility?.drives.find((x) => x.eventId === d.eventId)}
+            />
           ))}
           {!c.onPortal && (
             <EmptyNote>
@@ -624,7 +765,7 @@ function CompanyView({ id }: { id: string }) {
         </div>
       )}
 
-      {tab === "timeline" && <CompanyTimeline company={c} steps={timeline} onPhoto={openPhoto} />}
+      {tab === "timeline" && <CompanyTimeline company={c} steps={timeline} onPhoto={openPhoto} currentRollNumber={rollNumber} />}
 
       {tab === "selected" &&
         (selected.length === 0 ? (
@@ -642,22 +783,26 @@ function CompanyView({ id }: { id: string }) {
               {c.ppoCount > 0 ? `${c.ppoCount} PPO${c.ppoCount === 1 ? "" : "s"}${selected.length > c.ppoCount ? ` · ${selected.length - c.ppoCount} on campus` : ""}` : `${selected.length} selected on campus`}
             </h2>
             <div className={cn(card, "divide-y divide-white/[0.06]")}>
-              {selected.map((x, i) => (
-                <div key={`${x.studentId}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <StudentAvatar person={{ name: titleCase(x.name ?? "?"), rollNumber: x.studentId, pictureUrl: x.pictureUrl }} onOpen={openPhoto} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[13.5px] font-semibold">{titleCase(x.name ?? "")}</p>
-                      {x.kind === "PPO" && <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[9.5px] font-bold uppercase text-amber-300">PPO</span>}
+              {selected.map((x, i) => {
+                const isMe = Boolean(normalizedRoll && normalizeRollNumber(x.studentId) === normalizedRoll);
+                return (
+                  <div key={`${x.studentId}-${i}`} className={cn("flex items-center gap-3 px-3.5 py-2.5", isMe && "bg-emerald-500/10")}>
+                    <StudentAvatar person={{ name: titleCase(x.name ?? "?"), rollNumber: x.studentId, pictureUrl: x.pictureUrl }} onOpen={openPhoto} />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1.5">
+                        <p className="truncate text-[13.5px] font-semibold">{titleCase(x.name ?? "")}</p>
+                        {isMe && <span className="shrink-0 rounded bg-emerald-400/25 px-1 text-[9.5px] font-bold uppercase text-emerald-200">You</span>}
+                        {x.kind === "PPO" && <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[9.5px] font-bold uppercase text-amber-300">PPO</span>}
+                      </div>
+                      <p className="truncate text-[11.5px] text-white/45">{[x.studentId, x.role].filter(Boolean).join(" · ")}</p>
                     </div>
-                    <p className="truncate text-[11.5px] text-white/45">{[x.studentId, x.role].filter(Boolean).join(" · ")}</p>
+                    <div className="shrink-0 text-right">
+                      <p className="text-[13.5px] font-bold tabular-nums">{x.ctc && /\d/.test(x.ctc) ? `₹${x.ctc}L` : x.stipend ? `₹${x.stipend}/mo` : "—"}</p>
+                      {x.announcedOn && <p className="text-[10.5px] text-white/35">{formatDay(x.announcedOn)}</p>}
+                    </div>
                   </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[13.5px] font-bold tabular-nums">{x.ctc && /\d/.test(x.ctc) ? `₹${x.ctc}L` : x.stipend ? `₹${x.stipend}/mo` : "—"}</p>
-                    {x.announcedOn && <p className="text-[10.5px] text-white/35">{formatDay(x.announcedOn)}</p>}
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </section>
         ))}
@@ -701,13 +846,28 @@ function CompanyView({ id }: { id: string }) {
 
 type Co = { id: string; name: string };
 
-function DriveSection({ drive: d, titled, co }: { drive: PlacementDrive; titled: boolean; co: Co }) {
+function DriveSection({
+  drive: d,
+  titled,
+  co,
+  profile,
+  driveEligibility,
+}: {
+  drive: PlacementDrive;
+  titled: boolean;
+  co: Co;
+  profile: EligibilityProfile | null;
+  driveEligibility?: EligibilityResult;
+}) {
   const when = d.driveDate ? `Drive ${formatDay(d.driveDate)}` : d.registrationStart ? `Registration ${formatDay(d.registrationStart)}` : null;
-  const meta = [d.offerType, when, d.location ? titleCase(d.location) : null, d.ugCpi != null ? `CPI ≥ ${d.ugCpi}` : null].filter(Boolean);
+  const meta = [d.offerType, when, d.location ? titleCase(d.location) : null, d.ugCpi != null ? `CPI ≥ ${d.ugCpi}` : null, d.pgCpi != null && d.pgCpi !== d.ugCpi ? `PG CPI ≥ ${d.pgCpi}` : null].filter(Boolean);
   return (
     <section>
       <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
-        <h2 className={cn(label, "truncate px-0")}>{titled ? d.title : "Roles"}</h2>
+        <div className="flex min-w-0 items-center gap-2">
+          <h2 className={cn(label, "truncate px-0")}>{titled ? d.title : "Roles"}</h2>
+          {profile && driveEligibility && <EligibilityBadge result={driveEligibility} compact />}
+        </div>
         {d.source && (
           <a href={d.source} target="_blank" rel="noreferrer" onClick={() => trackPlacements("portal_link", { companyId: co.id, company: co.name })} className="flex shrink-0 items-center gap-1 text-[11px] font-medium text-violet-300/80">
             Portal <ExternalLink className="h-3 w-3" />

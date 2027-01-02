@@ -37,6 +37,7 @@ import DeleteAccount from "./pages/DeleteAccount";
 import ErrorOldVersion from "./pages/ErrorOldVersion";
 import Assistant from "./pages/Assistant";
 import AssistantGuide from "./pages/AssistantGuide";
+import Planner from "./pages/Planner";
 import { ServerPopup } from "@/components/ServerPopup";
 import { OtaUpdatePopup } from "@/components/OtaUpdatePopup";
 import { FeedbackReplyDialog } from "@/components/FeedbackReplyDialog";
@@ -462,6 +463,14 @@ function AppRoutes() {
             element={
               <ProtectedRoute>
                 <Timetable />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/planner"
+            element={
+              <ProtectedRoute>
+                <Planner />
               </ProtectedRoute>
             }
           />

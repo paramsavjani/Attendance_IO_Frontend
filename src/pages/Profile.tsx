@@ -7,7 +7,7 @@ import { useAuth, trackAppEvent } from "@/contexts/AuthContext";
 import { useAttendance } from "@/contexts/AttendanceContext";
 
 import { Button } from "@/components/ui/button";
-import { LogOut, BookOpen, Edit, LayoutGrid, Target, Save, Moon, MessageSquare, MapPin, BarChart3, Star, Bell, ArrowUpRight, Github, Users, Inbox } from "lucide-react";
+import { LogOut, BookOpen, Edit, LayoutGrid, Target, Save, Moon, MessageSquare, MapPin, BarChart3, Star, Bell, ArrowUpRight, Github, Users, Inbox, Calculator } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { SettingsGroup, SettingsRow } from "@/components/profile/SettingsGroup";
 import { ProfileHero } from "@/components/profile/ProfileHero";
@@ -456,6 +456,13 @@ export default function Profile() {
             detail={customLocations > 0 ? `${customLocations} changed by you` : "Where each lecture happens"}
             disabled={noSubjects}
             onClick={() => setShowClassroomLocationModal(true)}
+          />
+          <SettingsRow
+            icon={Calculator}
+            tint="bg-cyan-500/15 text-cyan-400"
+            label="Study Planner"
+            detail="SPI/CPI goals, End-Sem marks & free slots"
+            onClick={() => navigate("/planner")}
           />
         </SettingsGroup>
 

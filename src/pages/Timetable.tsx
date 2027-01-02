@@ -31,7 +31,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { ChevronLeft, Loader2, Plus, BookOpen, X, Save, Clock, Laptop, GraduationCap, MapPin } from "lucide-react";
+import { ChevronLeft, Loader2, Plus, BookOpen, X, Save, Clock, Laptop, GraduationCap, MapPin, Calculator } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useNavigate } from "react-router-dom";
 import { API_CONFIG, authenticatedFetch } from "@/lib/api";
@@ -1149,6 +1149,15 @@ export default function Timetable() {
         </div>
 
         <div className="flex items-center gap-3">
+          <button
+            type="button"
+            onClick={() => navigate("/planner")}
+            className="glass-btn glass-clear h-8 px-2.5 rounded-lg inline-flex items-center gap-1.5 text-xs font-medium text-white/85 hover:text-white transition-colors"
+            title="Open Study Planner"
+          >
+            <Calculator className="w-3.5 h-3.5" />
+            Planner
+          </button>
           {hasUnsavedChanges() && (
             <Button
               onClick={saveAllTimetables}
