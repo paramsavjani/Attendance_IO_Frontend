@@ -31,10 +31,11 @@ import { CompanyTimeline, timelineOf } from "@/components/placements/CompanyTime
 import { UpdatesBadge } from "@/components/placements/UpdatesBadge";
 import { PdfViewer } from "@/components/placements/PdfViewer";
 import { GlassSegmentedControl, type GlassSegment } from "@/components/subject-analysis/GlassSegmentedControl";
-import { StudentAvatar, useStudentPhoto } from "@/components/StudentPhoto";
+import { StudentAvatar, type PhotoPerson, useStudentPhoto } from "@/components/StudentPhoto";
 import { countUpdates, markAllSeen, markSeen, type UpdatesTab, useUnread, useUnreadTotal } from "@/lib/placementUpdates";
 import { cn } from "@/lib/utils";
 import {
+  cardNumbers,
   fetchExperiences,
   fetchSharePrompts,
   fetchPlacementCompany,
@@ -43,6 +44,7 @@ import {
   fetchPlacements,
   formatDay,
   formatLpa,
+  isForProgramme,
   jdPdfUrl,
   matchingStudents,
   type PlacementCardStudent,
@@ -52,6 +54,8 @@ import {
   type PlacementJdFile,
   type PlacementList,
   type PlacementProfile,
+  type PlacementSelection,
+  type ProgrammeFilter,
   PlacementsForbiddenError,
 } from "@/lib/placements";
 
@@ -67,6 +71,7 @@ const FILTERS = [
   { key: "all", label: "All" },
   { key: "placed", label: "With results" },
   { key: "B.Tech", label: "B.Tech" },
+  { key: "M.Tech", label: "M.Tech" },
 ] as const;
 
 const SORTS = [
@@ -75,6 +80,9 @@ const SORTS = [
   { key: "selected", label: "Most placed" },
 ] as const;
 type SortKey = (typeof SORTS)[number]["key"];
+
+/** The programme a filter narrows to; "all" and "placed" don't. */
+const programmeOf = (filter: string): ProgrammeFilter | undefined => (filter === "B.Tech" || filter === "M.Tech" ? filter : undefined);
 
 
 /** /placements is the season; /placements/:id is one company. */
@@ -143,21 +151,23 @@ function ListView() {
     if (!data) return [];
     const q = query.trim().toLowerCase();
     const byName = (c: PlacementCompanyCard) => [c.name, ...c.roles, ...c.offerTypes].join(" ").toLowerCase().includes(q);
+    const programme = programmeOf(filter);
     const list = data.companies.filter((c) => {
-      if (filter === "placed" && c.selectedCount === 0) return false;
-      if (filter !== "all" && filter !== "placed" && !c.programmes.includes(filter)) return false;
+      if (filter === "placed" && cardNumbers(c).placed === 0) return false;
+      if (programme && !isForProgramme(c, programme)) return false;
       return !q || byName(c) || matchingStudents(c.students, q).length > 0;
     });
     // By the top of the range, then its bottom: "7–30" sorts with the 30s, ahead of a flat 25
     if (sort === "ctc") {
       // a range like 7–30 LPA sorts at its midpoint, not its top
-      const mid = (c: { minCtcLpa?: number | null; maxCtcLpa?: number | null }) => {
-        const lo = c.minCtcLpa ?? c.maxCtcLpa, hi = c.maxCtcLpa ?? c.minCtcLpa;
+      const mid = (c: PlacementCompanyCard) => {
+        const { min, max } = cardNumbers(c, programme);
+        const lo = min ?? max, hi = max ?? min;
         return lo == null || hi == null ? -1 : (lo + hi) / 2;
       };
-      list.sort((a, b) => mid(b) - mid(a) || (b.maxCtcLpa ?? -1) - (a.maxCtcLpa ?? -1));
+      list.sort((a, b) => mid(b) - mid(a) || (cardNumbers(b, programme).max ?? -1) - (cardNumbers(a, programme).max ?? -1));
     }
-    if (sort === "selected") list.sort((a, b) => b.selectedCount - a.selectedCount || (b.minCtcLpa ?? 0) - (a.minCtcLpa ?? 0));
+    if (sort === "selected") list.sort((a, b) => cardNumbers(b, programme).placed - cardNumbers(a, programme).placed || (b.minCtcLpa ?? 0) - (a.minCtcLpa ?? 0));
     // Companies that match by themselves come before the ones found through a student they selected
     return q ? list.sort((a, b) => Number(byName(b)) - Number(byName(a))) : list;
   }, [data, query, filter, sort]);
@@ -320,7 +330,7 @@ function ListView() {
             </div>
           )}
 
-          {rows.length > 0 && <CompanyGroup companies={rows} query={query} onOpen={(id) => openCompany(id, "list")} />}
+          {rows.length > 0 && <CompanyGroup companies={rows} query={query} programme={programmeOf(filter)} onOpen={(id) => openCompany(id, "list")} />}
           {rows.length === 0 && <EmptyNote>No company or placed student matches that.</EmptyNote>}
 
           <AskAiCard
@@ -339,13 +349,14 @@ function ListView() {
   );
 }
 
-function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompanyCard[]; query: string; onOpen: (id: string) => void }) {
+function CompanyGroup({ companies, query, programme, onOpen }: { companies: PlacementCompanyCard[]; query: string; programme?: ProgrammeFilter; onOpen: (id: string) => void }) {
   const unread = useUnread();
   return (
     <section>
       <div className={cn(card, "divide-y divide-white/[0.06]")}>
         {companies.map((c) => {
           const found = matchingStudents(c.students, query);
+          const n = cardNumbers(c, programme);
           return (
             <button
               key={c.id}
@@ -360,7 +371,7 @@ function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompan
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-1.5">
                   <span className="truncate text-[14px] font-semibold leading-tight">{c.name}</span>
-                  {c.ppoCount > 0 && <span className="shrink-0 rounded-md bg-amber-400/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-amber-300">PPO</span>}
+                  {c.ppoCount > 0 && programme !== "M.Tech" && <span className="shrink-0 rounded-md bg-amber-400/15 px-1.5 py-px text-[9.5px] font-bold uppercase tracking-wide text-amber-300">PPO</span>}
                   {(c.experienceCount ?? 0) > 0 && (
                     <span aria-label={`${c.experienceCount} interview experiences`} className="flex shrink-0 items-center gap-0.5 rounded-md bg-violet-400/15 px-1.5 py-px text-[9.5px] font-bold tabular-nums text-violet-200">
                       <MessagesSquare className="h-2.5 w-2.5" />
@@ -383,15 +394,16 @@ function CompanyGroup({ companies, query, onOpen }: { companies: PlacementCompan
                 )}
               </span>
               <span className="shrink-0 text-right">
-                <span className="block text-[14px] font-bold tabular-nums">{c.minCtcLpa != null ? `₹${formatLpa(c.minCtcLpa, c.maxCtcLpa).replace(" – ", "–")}L` : "—"}</span>
-                {c.selectedCount > 0 ? (
+                <span className="block text-[14px] font-bold tabular-nums">{n.min != null ? `₹${formatLpa(n.min, n.max).replace(" – ", "–")}L` : "—"}</span>
+                {n.placed > 0 ? (
                   <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium text-emerald-400">
                     <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-                    {c.selectedCount} placed
+                    {n.placed} placed
                   </span>
                 ) : c.resultDeclared ? (
                   <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium text-white/45">
-                    <span className="h-1.5 w-1.5 rounded-full bg-white/30" />0 placed
+                    <span className="h-1.5 w-1.5 rounded-full bg-white/30" />
+                    {n.resultKnown ? "0 placed" : "Result out"}
                   </span>
                 ) : (
                   <span className="mt-0.5 flex items-center justify-end gap-1 text-[11px] font-medium text-amber-300/90">
@@ -488,7 +500,7 @@ function CompanyView({ id }: { id: string }) {
           trackPlacements("view_company", { companyId: c.id, company: c.name, from });
         }
         // Selected first; a company whose result isn't out yet opens on its roles instead of an empty list
-        if (c && c.selections.length === 0 && !c.resultOn) setTab("roles");
+        if (c && c.selections.length === 0 && !c.mastersSelections?.length && !c.resultOn) setTab("roles");
       })
       .catch((e) => setError(e instanceof PlacementsForbiddenError ? FORBIDDEN : "Couldn't load this company. Check your connection."));
     // `from` is read once per company; it doesn't change while the page is open
@@ -528,10 +540,13 @@ function CompanyView({ id }: { id: string }) {
 
   const c = company;
   const files = c.drives.flatMap((d) => (d.jdFiles ?? []).map((f) => ({ ...f, drive: d.title, eventId: d.eventId })));
-  const selected = [...c.selections.filter((x) => x.kind === "PPO"), ...c.selections.filter((x) => x.kind !== "PPO")];
+  const ppoFirst = (list: PlacementSelection[]) => [...list.filter((x) => x.kind === "PPO"), ...list.filter((x) => x.kind !== "PPO")];
+  const btech = ppoFirst(c.selections);
+  const masters = ppoFirst(c.mastersSelections ?? []);
+  const selectedCount = btech.length + masters.length;
   const timeline = timelineOf(c);
   const allTabs: GlassSegment<Tab>[] = [
-    { value: "selected", label: "Selected", count: selected.length || undefined },
+    { value: "selected", label: "Selected", count: selectedCount || undefined },
     ...(timeline.length ? [{ value: "timeline" as Tab, label: "Timeline" }] : []),
     { value: "roles", label: "Roles" },
     ...(experiences.length ? [{ value: "interviews" as Tab, label: "Interviews", count: files.length ? undefined : experiences.length }] : []),
@@ -570,7 +585,7 @@ function CompanyView({ id }: { id: string }) {
         <div className="relative mt-4 grid grid-cols-3 divide-x divide-white/[0.07] rounded-xl bg-black/25 py-2.5">
           <Metric value={c.maxCtcLpa != null ? `₹${formatLpa(c.minCtcLpa, c.maxCtcLpa).replace(" – ", "–")}L` : "—"} label="Package" />
           <Metric value={c.minCpi != null ? String(c.minCpi) : "—"} label="CPI cut-off" />
-          <Metric value={c.selectedCount} label="Placed" accent={c.selectedCount > 0} />
+          <Metric value={selectedCount} label="Placed" accent={selectedCount > 0} />
         </div>
         {c.programmes.length > 0 && (
           <div className="relative mt-3.5 flex items-start gap-2">
@@ -627,7 +642,7 @@ function CompanyView({ id }: { id: string }) {
       {tab === "timeline" && <CompanyTimeline company={c} steps={timeline} onPhoto={openPhoto} />}
 
       {tab === "selected" &&
-        (selected.length === 0 ? (
+        (selectedCount === 0 ? (
           c.resultOn ? (
             <EmptyNote>
               <span className="mb-1 block text-[22px] font-bold tabular-nums text-foreground">0 selected</span>
@@ -637,29 +652,10 @@ function CompanyView({ id }: { id: string }) {
             <EmptyNote>No results announced for {c.name} yet. They'll show here once the placement cell shares them.</EmptyNote>
           )
         ) : (
-          <section>
-            <h2 className={cn(label, "mb-1.5")}>
-              {c.ppoCount > 0 ? `${c.ppoCount} PPO${c.ppoCount === 1 ? "" : "s"}${selected.length > c.ppoCount ? ` · ${selected.length - c.ppoCount} on campus` : ""}` : `${selected.length} selected on campus`}
-            </h2>
-            <div className={cn(card, "divide-y divide-white/[0.06]")}>
-              {selected.map((x, i) => (
-                <div key={`${x.studentId}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
-                  <StudentAvatar person={{ name: titleCase(x.name ?? "?"), rollNumber: x.studentId, pictureUrl: x.pictureUrl }} onOpen={openPhoto} />
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-1.5">
-                      <p className="truncate text-[13.5px] font-semibold">{titleCase(x.name ?? "")}</p>
-                      {x.kind === "PPO" && <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[9.5px] font-bold uppercase text-amber-300">PPO</span>}
-                    </div>
-                    <p className="truncate text-[11.5px] text-white/45">{[x.studentId, x.role].filter(Boolean).join(" · ")}</p>
-                  </div>
-                  <div className="shrink-0 text-right">
-                    <p className="text-[13.5px] font-bold tabular-nums">{x.ctc && /\d/.test(x.ctc) ? `₹${x.ctc}L` : x.stipend ? `₹${x.stipend}/mo` : "—"}</p>
-                    {x.announcedOn && <p className="text-[10.5px] text-white/35">{formatDay(x.announcedOn)}</p>}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
+          <>
+            {btech.length > 0 && <SelectedGroup title={masters.length ? "B.Tech" : null} students={btech} onPhoto={openPhoto} />}
+            {masters.length > 0 && <SelectedGroup title="Master's" students={masters} onPhoto={openPhoto} />}
+          </>
         ))}
 
       {viewer}
@@ -699,11 +695,42 @@ function CompanyView({ id }: { id: string }) {
   );
 }
 
+/** Selected students of one level, with how many were PPOs. */
+function SelectedGroup({ title, students, onPhoto }: { title: "B.Tech" | "Master's" | null; students: PlacementSelection[]; onPhoto: (p: PhotoPerson) => void }) {
+  const masters = title === "Master's";
+  const ppos = students.filter((x) => x.kind === "PPO").length;
+  const campus = students.length - ppos;
+  const counts = ppos > 0 ? `${ppos} PPO${ppos === 1 ? "" : "s"}${campus ? ` · ${campus} on campus` : ""}` : `${campus} selected on campus`;
+  return (
+    <section>
+      <h2 className={cn(label, "mb-1.5")}>{[title, counts].filter(Boolean).join(" · ")}</h2>
+      <div className={cn(card, "divide-y divide-white/[0.06]")}>
+        {students.map((x, i) => (
+          <div key={`${x.studentId}-${i}`} className="flex items-center gap-3 px-3.5 py-2.5">
+            <StudentAvatar person={{ name: titleCase(x.name ?? "?"), rollNumber: x.studentId, pictureUrl: x.pictureUrl }} onOpen={onPhoto} />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <p className="truncate text-[13.5px] font-semibold">{titleCase(x.name ?? "")}</p>
+                {x.kind === "PPO" && <span className="shrink-0 rounded bg-amber-400/15 px-1 text-[9.5px] font-bold uppercase text-amber-300">PPO</span>}
+              </div>
+              <p className="truncate text-[11.5px] text-white/45">{[x.studentId, masters ? x.programme?.replace(/ \(.*\)$/, "") : null, x.role].filter(Boolean).join(" · ")}</p>
+            </div>
+            <div className="shrink-0 text-right">
+              <p className="text-[13.5px] font-bold tabular-nums">{x.ctc && /\d/.test(x.ctc) ? `₹${x.ctc}L` : x.stipend ? `₹${x.stipend}/mo` : "—"}</p>
+              {x.announcedOn && <p className="text-[10.5px] text-white/35">{formatDay(x.announcedOn)}</p>}
+            </div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 type Co = { id: string; name: string };
 
 function DriveSection({ drive: d, titled, co }: { drive: PlacementDrive; titled: boolean; co: Co }) {
   const when = d.driveDate ? `Drive ${formatDay(d.driveDate)}` : d.registrationStart ? `Registration ${formatDay(d.registrationStart)}` : null;
-  const meta = [d.offerType, when, d.location ? titleCase(d.location) : null, d.ugCpi != null ? `CPI ≥ ${d.ugCpi}` : null].filter(Boolean);
+  const meta = [d.offerType, when, d.location ? titleCase(d.location) : null, d.ugCpi != null ? `CPI ≥ ${d.ugCpi}` : null, d.pgCpi != null && d.pgCpi !== d.ugCpi ? `PG CPI ≥ ${d.pgCpi}` : null].filter(Boolean);
   return (
     <section>
       <div className="mb-1.5 flex items-center justify-between gap-2 px-1">
@@ -757,10 +784,10 @@ function RoleRow({ profile: p, co }: { profile: PlacementProfile; co: Co }) {
         <span className="min-w-0 flex-1">
           <span className="block text-[13.5px] font-semibold leading-snug">{p.name ?? "Role"}</span>
           <span className="mt-0.5 block text-[11.5px] text-white/45">
-            {[pg && pg !== ug ? `PG ₹${pg} LPA` : null, p.stipend ? `Stipend ₹${p.stipend}/mo` : null].filter(Boolean).join(" · ") || (ug ? "UG package" : "Package not stated")}
+            {[ug && pg && pg !== ug ? `PG ₹${pg} LPA` : null, p.stipend ? `Stipend ₹${p.stipend}/mo` : null].filter(Boolean).join(" · ") || (ug ? "UG package" : pg ? "PG package" : "Package not stated")}
           </span>
         </span>
-        {ug && <span className="shrink-0 rounded-lg bg-white/[0.07] px-2 py-1 text-[12.5px] font-bold tabular-nums">₹{ug}L</span>}
+        {(ug ?? pg) && <span className="shrink-0 rounded-lg bg-white/[0.07] px-2 py-1 text-[12.5px] font-bold tabular-nums">{ug ? "" : "PG "}₹{ug ?? pg}L</span>}
         {p.description && <ChevronDown className={cn("h-4 w-4 shrink-0 text-white/30 transition-transform", open && "rotate-180")} />}
       </button>
       {open && p.description && (

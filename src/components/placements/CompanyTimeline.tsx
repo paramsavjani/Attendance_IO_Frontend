@@ -61,12 +61,12 @@ export function timelineOf(c: PlacementCompany): Step[] {
       order: shortlistOrder(l.round) + (l.extended || l.waitlist ? 0.1 : 0),
       kind: "shortlist",
       title: shortlistTitle(l),
-      lines: [[people(l.students.length), l.role, l.others ? `+${l.others} from master's` : null].filter(Boolean).join(" · ")],
+      lines: [[l.students.length ? people(l.students.length) : null, l.role, l.others ? `${l.students.length ? "+" : ""}${l.others} from master's` : null].filter(Boolean).join(" · ")],
       shortlist: l,
     });
   }
   const results = new Map<string, { campus: number; ppo: number }>();
-  for (const s of c.selections) {
+  for (const s of [...c.selections, ...(c.mastersSelections ?? [])]) {
     if (!s.announcedOn) continue;
     const n = results.get(s.announcedOn) ?? { campus: 0, ppo: 0 };
     n[s.kind === "PPO" ? "ppo" : "campus"]++;
@@ -85,7 +85,7 @@ export function timelineOf(c: PlacementCompany): Step[] {
 /** A company's season in order. A shortlist opens to show who was on it; selected students are marked. */
 export function CompanyTimeline({ company: c, steps, onPhoto }: { company: PlacementCompany; steps: Step[]; onPhoto: (p: PhotoPerson) => void }) {
   const today = new Date().toLocaleDateString("en-CA");
-  const selected = new Set(c.selections.map((s) => s.studentId));
+  const selected = new Set([...c.selections, ...(c.mastersSelections ?? [])].map((s) => s.studentId));
   return (
     <section>
       <h2 className={cn(label, "mb-1.5")}>{steps.some((s) => (s.endDay ?? s.day) >= today) ? "So far and coming up" : "How it went"}</h2>
@@ -146,7 +146,7 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
         type="button"
         aria-expanded={open}
         onClick={() => {
-          if (!open) trackPlacements("shortlist_open", { companyId: company.id, company: company.name, round: l.round, students: l.students.length });
+          if (!open) trackPlacements("shortlist_open", { companyId: company.id, company: company.name, round: l.round, students: l.students.length + (l.masters?.length ?? 0) });
           setOpen((o) => !o);
         }}
         className="flex w-full gap-2.5 px-3.5 py-2.5 text-left transition-colors active:bg-white/[0.06]"
@@ -156,7 +156,7 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
       </button>
       {open && (
         <ul className="my-1 divide-y divide-white/[0.05] border-y border-white/[0.06] bg-black/20">
-          {l.students.map((p) => (
+          {[...l.students, ...(l.masters ?? [])].map((p) => (
             <li key={p.studentId} className="flex items-center gap-3 px-3.5 py-2">
               <StudentAvatar person={{ name: p.name, rollNumber: p.studentId, pictureUrl: p.pictureUrl }} onOpen={onPhoto} />
               <div className="min-w-0 flex-1">

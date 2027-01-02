@@ -92,6 +92,30 @@ export interface PlacementCompanyCard {
   unreadUpdates?: number;
   /** The same, by the tab of the company's page they are on. */
   unreadByTab?: Partial<Record<UpdatesTab, number>>;
+  /** Selected master's students per programme ("M.Tech": 2); selectedCount is B.Tech only. Older backends leave these out. */
+  mastersSelected?: Record<string, number>;
+  /** The advertised package for master's students. */
+  minPgCtcLpa?: number | null;
+  maxPgCtcLpa?: number | null;
+}
+
+export type ProgrammeFilter = "B.Tech" | "M.Tech";
+
+/** Open for the programme. "M.Tech" takes in M.Tech EC too, and any company that selected an M.Tech student. */
+export function isForProgramme(c: PlacementCompanyCard, programme: ProgrammeFilter): boolean {
+  if (programme === "B.Tech") return c.programmes.includes("B.Tech");
+  return c.programmes.some((p) => p.startsWith("M.Tech")) || (c.mastersSelected?.["M.Tech"] ?? 0) > 0;
+}
+
+/** What a company's row shows: everyone's numbers, or one programme's when the list is filtered to it. */
+export function cardNumbers(c: PlacementCompanyCard, programme?: ProgrammeFilter) {
+  const mtech = c.mastersSelected?.["M.Tech"] ?? 0;
+  const masters = Object.values(c.mastersSelected ?? {}).reduce((a, b) => a + b, 0);
+  if (programme !== "M.Tech") {
+    return { placed: c.selectedCount + (programme ? 0 : masters), min: c.minCtcLpa, max: c.maxCtcLpa, resultKnown: true };
+  }
+  // Master's results from before the app kept them are missing, so none listed is not "0 placed"
+  return { placed: mtech, min: c.minPgCtcLpa ?? null, max: c.maxPgCtcLpa ?? null, resultKnown: mtech > 0 };
 }
 
 export interface PlacementCardStudent {
@@ -201,7 +225,7 @@ export interface PlacementShortlistStudent {
   pictureUrl?: string | null;
 }
 
-/** The B.Tech students called for one round. */
+/** The students called for one round: B.Tech in `students`, master's in `masters`. */
 export interface PlacementShortlist {
   round: string;
   role?: string | null;
@@ -209,18 +233,21 @@ export interface PlacementShortlist {
   /** Names added to an earlier list for the same round. */
   extended: boolean;
   waitlist: boolean;
-  /** Master's students on the same list. */
+  /** How many others were on the list; older lists have only this, not `masters`. */
   others: number;
   students: PlacementShortlistStudent[];
+  masters?: PlacementShortlistStudent[];
 }
 
-export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles"> {
+export interface PlacementCompany extends Omit<PlacementCompanyCard, "roles" | "mastersSelected" | "minPgCtcLpa" | "maxPgCtcLpa"> {
   season: string;
   aliases: string[];
   roles: string[];
   locations: string[];
   drives: PlacementDrive[];
+  /** B.Tech students; master's are in mastersSelections. */
   selections: PlacementSelection[];
+  mastersSelections?: PlacementSelection[];
   /** Why a declared result has no selections, and when it was announced. */
   resultNote?: string | null;
   resultOn?: string | null;
