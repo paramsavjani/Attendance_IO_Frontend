@@ -3,6 +3,7 @@ import { ChevronDown } from "lucide-react";
 import { card, label } from "@/components/placements/PlacementPieces";
 import { StudentAvatar, type PhotoPerson } from "@/components/StudentPhoto";
 import { formatDay, type PlacementCompany, type PlacementShortlist } from "@/lib/placements";
+import { normalizeRollNumber } from "@/lib/placementTracker";
 import { trackPlacements } from "@/lib/placementsTracking";
 import { cn } from "@/lib/utils";
 
@@ -83,7 +84,7 @@ export function timelineOf(c: PlacementCompany): Step[] {
 }
 
 /** A company's season in order. A shortlist opens to show who was on it; selected students are marked. */
-export function CompanyTimeline({ company: c, steps, onPhoto }: { company: PlacementCompany; steps: Step[]; onPhoto: (p: PhotoPerson) => void }) {
+export function CompanyTimeline({ company: c, steps, onPhoto, currentRollNumber }: { company: PlacementCompany; steps: Step[]; onPhoto: (p: PhotoPerson) => void; currentRollNumber?: string | null }) {
   const today = new Date().toLocaleDateString("en-CA");
   const selected = new Set(c.selections.map((s) => s.studentId));
   return (
@@ -91,7 +92,7 @@ export function CompanyTimeline({ company: c, steps, onPhoto }: { company: Place
       <h2 className={cn(label, "mb-1.5")}>{steps.some((s) => (s.endDay ?? s.day) >= today) ? "So far and coming up" : "How it went"}</h2>
       <ol className={cn(card, "py-1.5")}>
         {steps.map((s, i) => (
-          <StepRow key={i} step={s} first={i === 0} last={i === steps.length - 1} today={today} selected={selected} company={c} onPhoto={onPhoto} />
+          <StepRow key={i} step={s} first={i === 0} last={i === steps.length - 1} today={today} selected={selected} company={c} onPhoto={onPhoto} currentRollNumber={currentRollNumber} />
         ))}
       </ol>
       <p className="mt-2 px-1 text-[11px] leading-relaxed text-white/35">Dates and shortlists are from the placement cell's mails. A step no mail mentioned isn't here.</p>
@@ -99,7 +100,7 @@ export function CompanyTimeline({ company: c, steps, onPhoto }: { company: Place
   );
 }
 
-function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
+function StepRow({ step: s, first, last, today, selected, company, onPhoto, currentRollNumber }: {
   step: Step;
   first: boolean;
   last: boolean;
@@ -107,9 +108,12 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
   selected: Set<string | null>;
   company: PlacementCompany;
   onPhoto: (p: PhotoPerson) => void;
+  currentRollNumber?: string | null;
 }) {
   const [open, setOpen] = useState(false);
   const l = s.shortlist;
+  const me = normalizeRollNumber(currentRollNumber);
+  const meInShortlist = Boolean(me && l?.students.some((p) => normalizeRollNumber(p.studentId) === me));
   const end = s.endDay ?? s.day;
   const when = end < today ? null : s.day <= today ? "Today" : "Upcoming";
   const body = (
@@ -129,8 +133,9 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
         />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="flex items-center gap-1.5">
+        <span className="flex flex-wrap items-center gap-1.5">
           <span className="text-[13.5px] font-semibold leading-[18px]">{s.title}</span>
+          {meInShortlist && <span className="shrink-0 rounded bg-violet-400/25 px-1 text-[9.5px] font-bold uppercase text-violet-200">You</span>}
           {when && <span className={cn("shrink-0 rounded px-1 text-[9.5px] font-bold uppercase", when === "Today" ? "bg-emerald-400/15 text-emerald-300" : "bg-white/[0.08] text-white/55")}>{when}</span>}
         </span>
         {s.lines.map((line) => (
@@ -141,7 +146,7 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
   );
   if (!l) return <li className="flex gap-2.5 px-3.5 py-2.5">{body}</li>;
   return (
-    <li>
+    <li className={cn(meInShortlist && "bg-violet-500/[0.06]")}>
       <button
         type="button"
         aria-expanded={open}
@@ -156,16 +161,22 @@ function StepRow({ step: s, first, last, today, selected, company, onPhoto }: {
       </button>
       {open && (
         <ul className="my-1 divide-y divide-white/[0.05] border-y border-white/[0.06] bg-black/20">
-          {l.students.map((p) => (
-            <li key={p.studentId} className="flex items-center gap-3 px-3.5 py-2">
-              <StudentAvatar person={{ name: p.name, rollNumber: p.studentId, pictureUrl: p.pictureUrl }} onOpen={onPhoto} />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-medium">{p.name}</p>
-                <p className="truncate text-[11.5px] text-white/45">{[p.studentId, p.role].filter(Boolean).join(" · ")}</p>
-              </div>
-              {selected.has(p.studentId) && <span className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">Selected</span>}
-            </li>
-          ))}
+          {l.students.map((p) => {
+            const isMe = Boolean(me && normalizeRollNumber(p.studentId) === me);
+            return (
+              <li key={p.studentId} className={cn("flex items-center gap-3 px-3.5 py-2", isMe && "bg-violet-500/10")}>
+                <StudentAvatar person={{ name: p.name, rollNumber: p.studentId, pictureUrl: p.pictureUrl }} onOpen={onPhoto} />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5">
+                    <p className="truncate text-[13px] font-medium">{p.name}</p>
+                    {isMe && <span className="shrink-0 rounded bg-violet-400/25 px-1 text-[9.5px] font-bold uppercase text-violet-200">You</span>}
+                  </div>
+                  <p className="truncate text-[11.5px] text-white/45">{[p.studentId, p.role].filter(Boolean).join(" · ")}</p>
+                </div>
+                {selected.has(p.studentId) && <span className="shrink-0 rounded bg-emerald-400/15 px-1.5 py-0.5 text-[10px] font-bold uppercase text-emerald-300">Selected</span>}
+              </li>
+            );
+          })}
         </ul>
       )}
     </li>
