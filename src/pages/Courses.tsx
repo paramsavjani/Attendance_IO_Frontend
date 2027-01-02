@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate, useNavigationType, useParams } from "react-router-dom";
 import { ChevronRight, Flag, Pencil, Search as SearchIcon, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -58,12 +58,30 @@ const SORTS: { value: CourseSort; label: string }[] = [
   { value: "name", label: "A to Z" },
 ];
 
-/** Search, filter and sort, kept while a course is open so back lands on the same list. */
-const hubMemory: { query: string; filter: Filter; sort: CourseSort } = { query: "", filter: "all", sort: "top" };
+/** The list, its search, filter, sort and scroll, kept while a course is open so back lands on the same spot. */
+const hubMemory: { data: CourseList | null; query: string; filter: Filter; sort: CourseSort; scrollTop: number } = {
+  data: null,
+  query: "",
+  filter: "all",
+  sort: "top",
+  scrollTop: 0,
+};
+
+/** The page scrolls inside the layout's container, not the window. */
+function scrollParent(el: HTMLElement | null): HTMLElement | null {
+  for (let p = el?.parentElement; p; p = p.parentElement) {
+    const o = getComputedStyle(p).overflowY;
+    if (o === "auto" || o === "scroll") return p;
+  }
+  return null;
+}
 
 function CourseHub() {
   const navigate = useNavigate();
-  const [data, setData] = useState<CourseList | null>(null);
+  // Back from a course (POP) shows the list exactly as it was while fresh ratings load.
+  const returning = useNavigationType() === "POP" && hubMemory.data != null;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [data, setData] = useState<CourseList | null>(returning ? hubMemory.data : null);
   const [error, setError] = useState<string | null>(null);
   const [query, setQuery] = useState(hubMemory.query);
   const [filter, setFilter] = useState<Filter>(hubMemory.filter);
@@ -71,7 +89,15 @@ function CourseHub() {
 
   useEffect(() => {
     void trackAppEvent("course_reviews_open");
-    fetchCourses().then(setData).catch((e) => setError(errorText(e)));
+    fetchCourses().then(setData).catch((e) => !returning && setError(errorText(e)));
+    // Only on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useLayoutEffect(() => {
+    const el = returning && hubMemory.scrollTop ? scrollParent(rootRef.current) : null;
+    if (el) el.scrollTop = hubMemory.scrollTop;
+    // Only on arrival
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   useEffect(() => {
     Object.assign(hubMemory, { query, filter, sort });
@@ -100,7 +126,10 @@ function CourseHub() {
         : [{ title: "", rows }]
   ).filter((section) => section.rows.length > 0);
 
-  const open = (code: string, run?: RatingRun) => navigate(`/courses/${encodeURIComponent(code)}`, { state: { run } });
+  const open = (code: string, run?: RatingRun) => {
+    Object.assign(hubMemory, { data, scrollTop: scrollParent(rootRef.current)?.scrollTop ?? 0 });
+    navigate(`/courses/${encodeURIComponent(code)}`, { state: { run } });
+  };
   /** Starts with the given course and goes on to the others. */
   const rate = (first: string) => open(first, { codes: [first, ...toRate.filter((code) => code !== first)], at: 0 });
 
@@ -111,7 +140,7 @@ function CourseHub() {
   ];
 
   return (
-    <div className="flex flex-1 flex-col gap-3.5 pb-8">
+    <div ref={rootRef} className="flex flex-1 flex-col gap-3.5 pb-8">
       <PageHeader
         title="Course reviews"
         subtitle="Anonymous, from students who took them"
