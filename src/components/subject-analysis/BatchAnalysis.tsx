@@ -12,6 +12,8 @@ import {
 import { ArrowDownRight, ArrowUpRight, Loader2, Minus, Users } from "lucide-react";
 import { API_CONFIG } from "@/lib/api";
 import { cn } from "@/lib/utils";
+import { useAuth } from "@/contexts/AuthContext";
+import { GlassSegmentedControl } from "./GlassSegmentedControl";
 import { glassChipClass } from "./glassStyles";
 
 interface GroupStats {
@@ -38,6 +40,8 @@ interface BatchEntry {
 interface BatchAnalysisData {
   academicYear: string;
   batches: BatchEntry[];
+  /** Every degree with data, B.Tech first. Missing from an older backend, which only has B.Tech. */
+  degrees?: { name: string; batches: BatchEntry[] }[];
 }
 
 function ordinal(n: number): string {
@@ -101,6 +105,8 @@ export function BatchAnalysis() {
   const [data, setData] = useState<BatchAnalysisData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [branch, setBranch] = useState<string | null>(null);
+  const [pickedDegree, setPickedDegree] = useState<string | null>(null);
+  const { student } = useAuth();
 
   useEffect(() => {
     const fetchData = async () => {
@@ -116,22 +122,33 @@ export function BatchAnalysis() {
     fetchData();
   }, []);
 
+  const degrees = useMemo(
+    () => data?.degrees ?? (data && data.batches.length > 0 ? [{ name: "B.Tech", batches: data.batches }] : []),
+    [data]
+  );
+  // Opens on the student's own degree.
+  const ownPrefix = student?.sid?.slice(0, 6);
+  const degree =
+    degrees.find((d) => d.name === pickedDegree) ??
+    degrees.find((d) => d.batches.some((b) => b.branches.some((br) => br.sidPrefix === ownPrefix))) ??
+    degrees[0];
+
   const branchOptions = useMemo(() => {
     const seen = new Map<string, string | null>();
-    data?.batches.forEach((b) => b.branches.forEach((br) => seen.set(br.code, br.label)));
+    degree?.batches.forEach((b) => b.branches.forEach((br) => seen.set(br.code, br.label)));
     return [...seen.entries()].sort(([a], [b]) => a.localeCompare(b));
-  }, [data]);
+  }, [degree]);
 
   /** Each batch's numbers for the selected branch (or the whole batch). */
   const rows = useMemo(() => {
-    if (!data) return [];
-    return data.batches
+    if (!degree) return [];
+    return degree.batches
       .map((b) => {
         const stats = branch ? b.branches.find((br) => br.code === branch)?.stats : b.stats;
         return stats ? { batch: b, stats } : null;
       })
       .filter((r): r is { batch: BatchEntry; stats: GroupStats } => r !== null);
-  }, [data, branch]);
+  }, [degree, branch]);
 
   if (isLoading) {
     return (
@@ -141,7 +158,7 @@ export function BatchAnalysis() {
     );
   }
 
-  if (!data || data.batches.length === 0) {
+  if (!data || !degree) {
     return (
       <div className="text-center py-16 text-sm text-muted-foreground">
         No batch data available
@@ -158,23 +175,37 @@ export function BatchAnalysis() {
 
   return (
     <div className="space-y-2.5">
+      {degrees.length > 1 && (
+        <GlassSegmentedControl
+          label="Degree"
+          segments={degrees.map((d) => ({ value: d.name, label: d.name }))}
+          value={degree.name}
+          onChange={(name) => {
+            setPickedDegree(name);
+            setBranch(null);
+          }}
+        />
+      )}
+
       {/* Branch filter */}
-      <div className="flex flex-wrap gap-1.5">
-        <button onClick={() => setBranch(null)} className={glassChipClass(branch === null)}>
-          All branches
-        </button>
-        {branchOptions.map(([code, label]) => (
-          <button key={code} onClick={() => setBranch(code)} className={glassChipClass(branch === code)}>
-            {branchName(code, label)}
+      {branchOptions.length > 1 && (
+        <div className="flex flex-wrap gap-1.5">
+          <button onClick={() => setBranch(null)} className={glassChipClass(branch === null)}>
+            All branches
           </button>
-        ))}
-      </div>
+          {branchOptions.map(([code, label]) => (
+            <button key={code} onClick={() => setBranch(code)} className={glassChipClass(branch === code)}>
+              {branchName(code, label)}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Year chart */}
       <div className="rounded-2xl bg-card border border-border p-4">
         <h3 className="font-semibold text-sm">Average by Year of Study</h3>
         <p className="text-xs text-muted-foreground mb-3">
-          B.Tech students · AY {data.academicYear} · each student's overall attendance
+          {degree.name} students · AY {data.academicYear} · each student's overall attendance
         </p>
         <ResponsiveContainer width="100%" height={200}>
           <BarChart data={chartData} margin={{ top: 18, right: 0, left: -20, bottom: 0 }}>
